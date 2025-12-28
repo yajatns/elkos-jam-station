@@ -355,8 +355,8 @@ def recording_status():
                 'note': 'wav_recorder plugin not found'
             })
 
-        # Get record parameter
-        record_param_id = get_parameter_id(proc_id, 'record')
+        # Get recording parameter
+        record_param_id = get_parameter_id(proc_id, 'recording')
         if record_param_id is None:
             return jsonify({
                 'success': True,
@@ -385,14 +385,14 @@ def start_recording():
                 'error': 'wav_recorder plugin not found in configuration'
             }), 404
 
-        record_param_id = get_parameter_id(proc_id, 'record')
+        record_param_id = get_parameter_id(proc_id, 'recording')
         if record_param_id is None:
             return jsonify({
                 'success': False,
-                'error': 'record parameter not found'
+                'error': 'recording parameter not found'
             }), 404
 
-        # Set record parameter to 1.0 to start recording
+        # Set recording parameter to 1.0 to start recording
         controller.parameters.set_parameter_value(proc_id, record_param_id, 1.0)
         return jsonify({'success': True})
     except Exception as e:
@@ -409,14 +409,14 @@ def stop_recording():
                 'error': 'wav_recorder plugin not found in configuration'
             }), 404
 
-        record_param_id = get_parameter_id(proc_id, 'record')
+        record_param_id = get_parameter_id(proc_id, 'recording')
         if record_param_id is None:
             return jsonify({
                 'success': False,
-                'error': 'record parameter not found'
+                'error': 'recording parameter not found'
             }), 404
 
-        # Set record parameter to 0.0 to stop recording
+        # Set recording parameter to 0.0 to stop recording
         controller.parameters.set_parameter_value(proc_id, record_param_id, 0.0)
         return jsonify({'success': True})
     except Exception as e:

@@ -183,7 +183,7 @@
                 "type": "internal"
             },
             {
-                "uid": "sushi.testing.wav_recorder",
+                "uid": "sushi.testing.wav_writer",
                 "name": "master_recorder",
                 "type": "internal"
             }
@@ -313,10 +313,11 @@
             "processor": "master_recorder",
             "bypassed": false,
             "properties": {
-                "destination_file": "/home/mind/recordings/recording.wav"
+                "destination_file": "/home/mind/recordings/recording"
             },
             "parameters": {
-                "record": 0.0
+                "recording": 0.0,
+                "write_speed": 1.0
             }
         }
     ],
