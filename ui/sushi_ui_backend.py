@@ -345,30 +345,82 @@ def get_instruments():
 @app.route('/api/recording/status')
 def recording_status():
     """Get recording status"""
-    # Note: Recording requires wav_recorder plugin in config
-    return jsonify({
-        'success': True,
-        'recording': False,
-        'note': 'Recording requires wav_recorder plugin'
-    })
+    try:
+        proc_id = get_processor_id('master_recorder')
+        if proc_id is None:
+            return jsonify({
+                'success': True,
+                'recording': False,
+                'available': False,
+                'note': 'wav_recorder plugin not found'
+            })
+
+        # Get record parameter
+        record_param_id = get_parameter_id(proc_id, 'record')
+        if record_param_id is None:
+            return jsonify({
+                'success': True,
+                'recording': False,
+                'available': False
+            })
+
+        recording = controller.parameters.get_parameter_value(proc_id, record_param_id) > 0.5
+
+        return jsonify({
+            'success': True,
+            'recording': recording,
+            'available': True
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/api/recording/start', methods=['POST'])
 def start_recording():
     """Start recording"""
-    # Note: Recording requires wav_recorder plugin to be added to config
-    return jsonify({
-        'success': False,
-        'error': 'Recording requires wav_recorder plugin in Sushi configuration'
-    }), 501
+    try:
+        proc_id = get_processor_id('master_recorder')
+        if proc_id is None:
+            return jsonify({
+                'success': False,
+                'error': 'wav_recorder plugin not found in configuration'
+            }), 404
+
+        record_param_id = get_parameter_id(proc_id, 'record')
+        if record_param_id is None:
+            return jsonify({
+                'success': False,
+                'error': 'record parameter not found'
+            }), 404
+
+        # Set record parameter to 1.0 to start recording
+        controller.parameters.set_parameter_value(proc_id, record_param_id, 1.0)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/api/recording/stop', methods=['POST'])
 def stop_recording():
     """Stop recording"""
-    # Note: Recording requires wav_recorder plugin to be added to config
-    return jsonify({
-        'success': False,
-        'error': 'Recording requires wav_recorder plugin in Sushi configuration'
-    }), 501
+    try:
+        proc_id = get_processor_id('master_recorder')
+        if proc_id is None:
+            return jsonify({
+                'success': False,
+                'error': 'wav_recorder plugin not found in configuration'
+            }), 404
+
+        record_param_id = get_parameter_id(proc_id, 'record')
+        if record_param_id is None:
+            return jsonify({
+                'success': False,
+                'error': 'record parameter not found'
+            }), 404
+
+        # Set record parameter to 0.0 to stop recording
+        controller.parameters.set_parameter_value(proc_id, record_param_id, 0.0)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 # ============================================================================
 # MASTER

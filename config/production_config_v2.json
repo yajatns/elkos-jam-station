@@ -181,6 +181,11 @@
                 "uid": "sushi.testing.gain",
                 "name": "master_gain",
                 "type": "internal"
+            },
+            {
+                "uid": "sushi.testing.wav_recorder",
+                "name": "master_recorder",
+                "type": "internal"
             }
         ]
     },
@@ -302,6 +307,16 @@
             "bypassed": false,
             "parameters": {
                 "gain": 1.0
+            }
+        },
+        {
+            "processor": "master_recorder",
+            "bypassed": false,
+            "properties": {
+                "destination_file": "/home/mind/recordings/recording.wav"
+            },
+            "parameters": {
+                "record": 0.0
             }
         }
     ],

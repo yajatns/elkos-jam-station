@@ -392,18 +392,62 @@ async function reconnectMidi() {
 // ============================================================================
 
 async function startRecording() {
-    alert('Recording feature requires wav_recorder plugin to be added to the Sushi configuration.');
+    try {
+        const response = await fetch(`${API_BASE}/api/recording/start`, {
+            method: 'POST'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            await refreshRecordingStatus();
+        } else {
+            alert('Error starting recording: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error starting recording:', error);
+        alert('Error starting recording');
+    }
 }
 
 async function stopRecording() {
-    alert('Recording feature requires wav_recorder plugin to be added to the Sushi configuration.');
+    try {
+        const response = await fetch(`${API_BASE}/api/recording/stop`, {
+            method: 'POST'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            await refreshRecordingStatus();
+        } else {
+            alert('Error stopping recording: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error stopping recording:', error);
+        alert('Error stopping recording');
+    }
 }
 
 async function refreshRecordingStatus() {
-    // Disabled - requires wav_recorder plugin
-    const statusEl = document.getElementById('recording-status');
-    statusEl.textContent = 'Not Available';
-    statusEl.className = 'status stopped';
+    try {
+        const response = await fetch(`${API_BASE}/api/recording/status`);
+        const data = await response.json();
+
+        if (data.success) {
+            const statusEl = document.getElementById('recording-status');
+            if (data.available === false) {
+                statusEl.textContent = 'Not Available';
+                statusEl.className = 'status stopped';
+            } else if (data.recording) {
+                statusEl.textContent = 'Recording';
+                statusEl.className = 'status recording';
+            } else {
+                statusEl.textContent = 'Ready';
+                statusEl.className = 'status stopped';
+            }
+        }
+    } catch (error) {
+        console.error('Error refreshing recording status:', error);
+    }
 }
 
 // ============================================================================
@@ -443,6 +487,7 @@ async function setMasterVolume(volume) {
 
 async function refreshStatus() {
     await refreshPlaybackStatus();
+    await refreshRecordingStatus();
     // Refresh mini views
     await loadEffectsMini('input1');
     await loadEffectsMini('input2');
