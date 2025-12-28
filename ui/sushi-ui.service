@@ -1,0 +1,15 @@
+[Unit]
+Description=Sushi UI Web Server
+After=network.target sushi.service
+Requires=sushi.service
+
+[Service]
+Type=simple
+User=mind
+WorkingDirectory=/home/mind/sushi-ui
+ExecStart=/usr/bin/python3 /home/mind/sushi-ui/sushi_ui_backend.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

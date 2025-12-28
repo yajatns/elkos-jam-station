@@ -1,0 +1,309 @@
+{
+    "host_config": {
+        "samplerate": 48000,
+        "playing_mode": "playing",
+        "rt_midi_input_mappings": [
+            {
+                "rt_midi_device": 0,
+                "sushi_midi_port": 0,
+                "virtual_port": false
+            }
+        ]
+    },
+    "tracks": [
+        {
+            "name": "input_1_guitar_mic",
+            "channels": 2,
+            "inputs": [
+                {
+                    "engine_channel": 0,
+                    "track_channel": 0
+                }
+            ],
+            "outputs": [
+                {
+                    "engine_bus": 0,
+                    "track_bus": 0
+                }
+            ],
+            "plugins": [
+                {
+                    "uid": "sushi.brickworks.noise_gate",
+                    "name": "input1_noise_gate",
+                    "type": "internal"
+                },
+                {
+                    "path": "mda-vst2/mdaDynamics.so",
+                    "name": "input1_compressor",
+                    "type": "vst2x"
+                },
+                {
+                    "uid": "sushi.brickworks.eq3band",
+                    "name": "input1_eq",
+                    "type": "internal"
+                },
+                {
+                    "path": "mda-vst2/mdaCombo.so",
+                    "name": "input1_amp_sim",
+                    "type": "vst2x"
+                },
+                {
+                    "path": "mda-vst2/mdaOverdrive.so",
+                    "name": "input1_overdrive",
+                    "type": "vst2x"
+                },
+                {
+                    "path": "mda-vst2/mdaDetune.so",
+                    "name": "input1_chorus",
+                    "type": "vst2x"
+                },
+                {
+                    "path": "mda-vst2/mdaThruZero.so",
+                    "name": "input1_flanger",
+                    "type": "vst2x"
+                },
+                {
+                    "path": "mda-vst2/mdaDelay.so",
+                    "name": "input1_delay",
+                    "type": "vst2x"
+                },
+                {
+                    "path": "mda-vst2/mdaAmbience.so",
+                    "name": "input1_reverb",
+                    "type": "vst2x"
+                },
+                {
+                    "uid": "sushi.testing.gain",
+                    "name": "input1_gain",
+                    "type": "internal"
+                }
+            ]
+        },
+        {
+            "name": "input_2_tablet",
+            "channels": 2,
+            "inputs": [
+                {
+                    "engine_channel": 1,
+                    "track_channel": 0
+                }
+            ],
+            "outputs": [
+                {
+                    "engine_bus": 0,
+                    "track_bus": 0
+                }
+            ],
+            "plugins": [
+                {
+                    "uid": "sushi.brickworks.noise_gate",
+                    "name": "input2_noise_gate",
+                    "type": "internal"
+                },
+                {
+                    "path": "mda-vst2/mdaOverdrive.so",
+                    "name": "input2_overdrive",
+                    "type": "vst2x"
+                },
+                {
+                    "path": "mda-vst2/mdaDetune.so",
+                    "name": "input2_chorus",
+                    "type": "vst2x"
+                },
+                {
+                    "path": "mda-vst2/mdaDelay.so",
+                    "name": "input2_delay",
+                    "type": "vst2x"
+                },
+                {
+                    "path": "mda-vst2/mdaAmbience.so",
+                    "name": "input2_reverb",
+                    "type": "vst2x"
+                },
+                {
+                    "uid": "sushi.testing.gain",
+                    "name": "input2_gain",
+                    "type": "internal"
+                }
+            ]
+        },
+        {
+            "name": "midi_keyboard",
+            "channels": 2,
+            "inputs": [],
+            "outputs": [
+                {
+                    "engine_bus": 0,
+                    "track_bus": 0
+                }
+            ],
+            "plugins": [
+                {
+                    "path": "mda-vst2/mdaPiano.so",
+                    "name": "keyboard_instrument",
+                    "type": "vst2x"
+                }
+            ]
+        },
+        {
+            "name": "backing_track",
+            "channels": 2,
+            "inputs": [],
+            "outputs": [
+                {
+                    "engine_bus": 0,
+                    "track_bus": 0
+                }
+            ],
+            "plugins": [
+                {
+                    "uid": "sushi.testing.wav_streamer",
+                    "name": "backing_streamer",
+                    "type": "internal"
+                }
+            ]
+        }
+    ],
+    "post_track": {
+        "name": "master",
+        "plugins": [
+            {
+                "uid": "sushi.testing.gain",
+                "name": "master_gain",
+                "type": "internal"
+            }
+        ]
+    },
+    "midi": {
+        "track_connections": [
+            {
+                "port": 0,
+                "channel": "all",
+                "track": "midi_keyboard",
+                "raw_midi": false
+            }
+        ]
+    },
+    "initial_state": [
+        {
+            "processor": "input1_noise_gate",
+            "bypassed": false,
+            "parameters": {
+                "threshold": 0.31,
+                "ratio": 0.31,
+                "attack": 0.15,
+                "release": 0.15
+            }
+        },
+        {
+            "processor": "input1_compressor",
+            "bypassed": true,
+            "parameters": {}
+        },
+        {
+            "processor": "input1_eq",
+            "bypassed": true,
+            "parameters": {
+                "freq_lo": 0.25,
+                "freq_hi": 0.75,
+                "gain_lo": 0.5,
+                "gain_mid": 0.5,
+                "gain_hi": 0.5
+            }
+        },
+        {
+            "processor": "input1_amp_sim",
+            "bypassed": true,
+            "parameters": {}
+        },
+        {
+            "processor": "input1_overdrive",
+            "bypassed": true,
+            "parameters": {}
+        },
+        {
+            "processor": "input1_chorus",
+            "bypassed": true,
+            "parameters": {}
+        },
+        {
+            "processor": "input1_flanger",
+            "bypassed": true,
+            "parameters": {}
+        },
+        {
+            "processor": "input1_delay",
+            "bypassed": true,
+            "parameters": {}
+        },
+        {
+            "processor": "input1_reverb",
+            "bypassed": true,
+            "parameters": {}
+        },
+        {
+            "processor": "input1_gain",
+            "bypassed": false,
+            "parameters": {
+                "gain": 1.0
+            }
+        },
+        {
+            "processor": "input2_noise_gate",
+            "bypassed": false,
+            "parameters": {
+                "threshold": 0.31,
+                "ratio": 0.31,
+                "attack": 0.15,
+                "release": 0.15
+            }
+        },
+        {
+            "processor": "input2_overdrive",
+            "bypassed": true,
+            "parameters": {}
+        },
+        {
+            "processor": "input2_chorus",
+            "bypassed": true,
+            "parameters": {}
+        },
+        {
+            "processor": "input2_delay",
+            "bypassed": true,
+            "parameters": {}
+        },
+        {
+            "processor": "input2_reverb",
+            "bypassed": true,
+            "parameters": {}
+        },
+        {
+            "processor": "input2_gain",
+            "bypassed": false,
+            "parameters": {
+                "gain": 1.0
+            }
+        },
+        {
+            "processor": "backing_streamer",
+            "bypassed": false,
+            "properties": {
+                "file": "/home/mind/soundfiles/slow_rock_90bpm.wav"
+            },
+            "parameters": {
+                "playing": 1.0,
+                "loop": 1.0,
+                "volume": 1.0
+            }
+        },
+        {
+            "processor": "master_gain",
+            "bypassed": false,
+            "parameters": {
+                "gain": 1.0
+            }
+        }
+    ],
+    "events": []
+}

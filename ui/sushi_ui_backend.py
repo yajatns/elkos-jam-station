@@ -1,0 +1,420 @@
+#!/usr/bin/env python3
+"""
+Sushi UI Backend - Flask REST API for controlling Sushi via gRPC
+Hosted on Raspberry Pi to control the ElkOS jam station
+"""
+from flask import Flask, jsonify, request, send_from_directory
+from flask_cors import CORS
+from elkpy import sushicontroller as sushi
+import subprocess
+import os
+import glob
+
+app = Flask(__name__, static_folder='static')
+CORS(app)
+
+# Sushi gRPC connection
+controller = sushi.SushiController()
+
+# Soundfiles directory
+SOUNDFILES_DIR = "/home/mind/soundfiles"
+
+# Cache processor and parameter IDs
+processor_cache = {}
+parameter_cache = {}
+
+def get_processor_id(name):
+    """Get processor ID by name (cached)"""
+    if name not in processor_cache:
+        processors = controller.audio_graph.get_all_processors()
+        for p in processors:
+            processor_cache[p.name] = p.id
+    return processor_cache.get(name)
+
+def get_parameter_id(processor_id, param_name):
+    """Get parameter ID by processor and parameter name"""
+    cache_key = f"{processor_id}_{param_name}"
+    if cache_key not in parameter_cache:
+        params = controller.parameters.get_processor_parameters(processor_id)
+        for p in params:
+            key = f"{processor_id}_{p.name}"
+            parameter_cache[key] = p.id
+    return parameter_cache.get(cache_key)
+
+def refresh_cache():
+    """Refresh processor cache"""
+    global processor_cache
+    processor_cache = {}
+    processors = controller.audio_graph.get_all_processors()
+    for p in processors:
+        processor_cache[p.name] = p.id
+
+# Initialize cache
+refresh_cache()
+
+# ============================================================================
+# SYSTEM / INFO
+# ============================================================================
+
+@app.route('/')
+def index():
+    """Serve the main UI page"""
+    return send_from_directory('static', 'index.html')
+
+@app.route('/api/system/info')
+def system_info():
+    """Get system information"""
+    try:
+        return jsonify({
+            'success': True,
+            'samplerate': controller.transport.get_samplerate(),
+            'playing_mode': str(controller.transport.get_playing_mode()),
+            'tempo': controller.transport.get_tempo()
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# ============================================================================
+# PLAYBACK (WAV STREAMER)
+# ============================================================================
+
+@app.route('/api/playback/files')
+def get_wav_files():
+    """List all available WAV files"""
+    try:
+        files = glob.glob(f"{SOUNDFILES_DIR}/*.wav")
+        files = [os.path.basename(f) for f in files]
+        return jsonify({'success': True, 'files': files})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/playback/status')
+def playback_status():
+    """Get current playback status"""
+    try:
+        proc_id = get_processor_id('backing_streamer')
+        if proc_id is None:
+            return jsonify({'success': False, 'error': 'backing_streamer not found'}), 404
+
+        # Get current file property
+        props = controller.parameters.get_processor_properties(proc_id)
+        file_prop_id = None
+        for prop in props:
+            if prop.name == 'file':
+                file_prop_id = prop.id
+                break
+
+        current_file = ""
+        if file_prop_id is not None:
+            file_path = controller.parameters.get_property_value(proc_id, file_prop_id)
+            current_file = os.path.basename(file_path)
+
+        # Get playing parameter
+        playing_param_id = get_parameter_id(proc_id, 'playing')
+        playing = controller.parameters.get_parameter_value(proc_id, playing_param_id) if playing_param_id else 0.0
+
+        # Get volume parameter
+        volume_param_id = get_parameter_id(proc_id, 'volume')
+        volume = controller.parameters.get_parameter_value(proc_id, volume_param_id) if volume_param_id else 1.0
+
+        return jsonify({
+            'success': True,
+            'file': current_file,
+            'playing': playing > 0.5,
+            'volume': volume
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/playback/load', methods=['POST'])
+def load_file():
+    """Load a new WAV file"""
+    try:
+        data = request.json
+        filename = data.get('file')
+        if not filename:
+            return jsonify({'success': False, 'error': 'No file specified'}), 400
+
+        proc_id = get_processor_id('backing_streamer')
+        if proc_id is None:
+            return jsonify({'success': False, 'error': 'backing_streamer not found'}), 404
+
+        # Set file property
+        props = controller.parameters.get_processor_properties(proc_id)
+        file_prop_id = None
+        for prop in props:
+            if prop.name == 'file':
+                file_prop_id = prop.id
+                break
+
+        if file_prop_id is None:
+            return jsonify({'success': False, 'error': 'file property not found'}), 404
+
+        file_path = f"{SOUNDFILES_DIR}/{filename}"
+        controller.parameters.set_property_value(proc_id, file_prop_id, file_path)
+
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/playback/play', methods=['POST'])
+def play():
+    """Start playback"""
+    try:
+        proc_id = get_processor_id('backing_streamer')
+        if proc_id is None:
+            return jsonify({'success': False, 'error': 'backing_streamer not found'}), 404
+
+        playing_param_id = get_parameter_id(proc_id, 'playing')
+        if playing_param_id is None:
+            return jsonify({'success': False, 'error': 'playing parameter not found'}), 404
+
+        controller.parameters.set_parameter_value(proc_id, playing_param_id, 1.0)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/playback/stop', methods=['POST'])
+def stop():
+    """Stop playback"""
+    try:
+        proc_id = get_processor_id('backing_streamer')
+        if proc_id is None:
+            return jsonify({'success': False, 'error': 'backing_streamer not found'}), 404
+
+        playing_param_id = get_parameter_id(proc_id, 'playing')
+        if playing_param_id is None:
+            return jsonify({'success': False, 'error': 'playing parameter not found'}), 404
+
+        controller.parameters.set_parameter_value(proc_id, playing_param_id, 0.0)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/playback/volume', methods=['POST'])
+def set_playback_volume():
+    """Set playback volume"""
+    try:
+        data = request.json
+        volume = float(data.get('volume', 1.0))
+
+        proc_id = get_processor_id('backing_streamer')
+        if proc_id is None:
+            return jsonify({'success': False, 'error': 'backing_streamer not found'}), 404
+
+        volume_param_id = get_parameter_id(proc_id, 'volume')
+        if volume_param_id is None:
+            return jsonify({'success': False, 'error': 'volume parameter not found'}), 404
+
+        controller.parameters.set_parameter_value(proc_id, volume_param_id, volume)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# ============================================================================
+# EFFECTS (INPUT 1 & 2)
+# ============================================================================
+
+@app.route('/api/effects/<track>')
+def get_effects(track):
+    """Get all effects for a track (input1 or input2)"""
+    try:
+        track_prefix = f"{track}_"
+        effects = []
+
+        processors = controller.audio_graph.get_all_processors()
+        for p in processors:
+            if p.name.startswith(track_prefix):
+                bypassed = controller.audio_graph.get_processor_bypass_state(p.id)
+
+                # Get parameters
+                params = controller.parameters.get_processor_parameters(p.id)
+                param_list = []
+                for param in params:
+                    value = controller.parameters.get_parameter_value(p.id, param.id)
+                    param_list.append({
+                        'id': param.id,
+                        'name': param.name,
+                        'label': param.label,
+                        'value': value,
+                        'min': param.min_domain_value,
+                        'max': param.max_domain_value,
+                        'unit': param.unit
+                    })
+
+                effects.append({
+                    'id': p.id,
+                    'name': p.name,
+                    'label': p.label,
+                    'bypassed': bypassed,
+                    'parameters': param_list
+                })
+
+        return jsonify({'success': True, 'effects': effects})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/effects/<track>/<processor>/bypass', methods=['POST'])
+def set_bypass(track, processor):
+    """Set bypass state for an effect"""
+    try:
+        data = request.json
+        bypassed = data.get('bypassed', True)
+
+        proc_id = get_processor_id(processor)
+        if proc_id is None:
+            return jsonify({'success': False, 'error': f'{processor} not found'}), 404
+
+        controller.audio_graph.set_processor_bypass_state(proc_id, bypassed)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/effects/<track>/<processor>/parameter', methods=['POST'])
+def set_parameter(track, processor):
+    """Set parameter value for an effect"""
+    try:
+        data = request.json
+        param_name = data.get('parameter')
+        value = float(data.get('value'))
+
+        proc_id = get_processor_id(processor)
+        if proc_id is None:
+            return jsonify({'success': False, 'error': f'{processor} not found'}), 404
+
+        param_id = get_parameter_id(proc_id, param_name)
+        if param_id is None:
+            return jsonify({'success': False, 'error': f'Parameter {param_name} not found'}), 404
+
+        controller.parameters.set_parameter_value(proc_id, param_id, value)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# ============================================================================
+# MIDI
+# ============================================================================
+
+@app.route('/api/midi/reconnect', methods=['POST'])
+def reconnect_midi():
+    """Reconnect MIDI keyboard using aconnect"""
+    try:
+        # Run aconnect command
+        result = subprocess.run(['aconnect', '16:0', '128:0'],
+                                capture_output=True, text=True)
+        if result.returncode == 0:
+            return jsonify({'success': True})
+        else:
+            return jsonify({'success': False, 'error': result.stderr}), 500
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/midi/instruments')
+def get_instruments():
+    """Get available instrument programs"""
+    try:
+        proc_id = get_processor_id('keyboard_instrument')
+        if proc_id is None:
+            return jsonify({'success': False, 'error': 'keyboard_instrument not found'}), 404
+
+        # Get processor info to check if it supports programs
+        processor_info = controller.audio_graph.get_processor_info(proc_id)
+
+        # For now, return available VST instruments
+        # In the future, this could list soundfont programs
+        instruments = [
+            {'name': 'Piano', 'plugin': 'mdaPiano.so'},
+            {'name': 'Electric Piano', 'plugin': 'mdaEPiano.so'},
+            {'name': 'JX10 Synth', 'plugin': 'mdaJX10.so'},
+            {'name': 'DX10 FM Synth', 'plugin': 'mdaDX10.so'}
+        ]
+
+        return jsonify({
+            'success': True,
+            'current': 'mdaPiano.so',
+            'instruments': instruments,
+            'note': 'Switching instruments requires config reload'
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# ============================================================================
+# RECORDING
+# ============================================================================
+
+@app.route('/api/recording/status')
+def recording_status():
+    """Get recording status"""
+    try:
+        mode = controller.transport.get_playing_mode()
+        return jsonify({
+            'success': True,
+            'recording': str(mode) == 'PlayingMode.RECORDING'
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/recording/start', methods=['POST'])
+def start_recording():
+    """Start recording"""
+    try:
+        # Note: Recording requires wav_recorder plugin in config
+        # This sets the transport to RECORDING mode
+        controller.transport.set_playing_mode(sushi.PlayingMode.RECORDING)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/recording/stop', methods=['POST'])
+def stop_recording():
+    """Stop recording"""
+    try:
+        controller.transport.set_playing_mode(sushi.PlayingMode.PLAYING)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# ============================================================================
+# MASTER
+# ============================================================================
+
+@app.route('/api/master/volume')
+def get_master_volume():
+    """Get master volume"""
+    try:
+        proc_id = get_processor_id('master_gain')
+        if proc_id is None:
+            return jsonify({'success': False, 'error': 'master_gain not found'}), 404
+
+        gain_param_id = get_parameter_id(proc_id, 'gain')
+        if gain_param_id is None:
+            return jsonify({'success': False, 'error': 'gain parameter not found'}), 404
+
+        volume = controller.parameters.get_parameter_value(proc_id, gain_param_id)
+        return jsonify({'success': True, 'volume': volume})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/master/volume', methods=['POST'])
+def set_master_volume():
+    """Set master volume"""
+    try:
+        data = request.json
+        volume = float(data.get('volume', 1.0))
+
+        proc_id = get_processor_id('master_gain')
+        if proc_id is None:
+            return jsonify({'success': False, 'error': 'master_gain not found'}), 404
+
+        gain_param_id = get_parameter_id(proc_id, 'gain')
+        if gain_param_id is None:
+            return jsonify({'success': False, 'error': 'gain parameter not found'}), 404
+
+        controller.parameters.set_parameter_value(proc_id, gain_param_id, volume)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+if __name__ == '__main__':
+    # Run on all interfaces, port 5000
+    app.run(host='0.0.0.0', port=5000, debug=False)

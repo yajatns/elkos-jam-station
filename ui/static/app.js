@@ -1,0 +1,426 @@
+// API base URL - adjust if hosting on different port
+const API_BASE = window.location.origin;
+
+// ============================================================================
+// INITIALIZATION
+// ============================================================================
+
+document.addEventListener('DOMContentLoaded', () => {
+    console.log('ElkOS Jam Station UI loaded');
+
+    // Initialize all controls
+    initPlayback();
+    initMaster();
+    initEffects();
+
+    // Set up event listeners
+    document.getElementById('playback-volume').addEventListener('input', (e) => {
+        const value = parseFloat(e.target.value);
+        document.getElementById('playback-volume-value').textContent = Math.round(value * 100) + '%';
+        setPlaybackVolume(value);
+    });
+
+    document.getElementById('master-volume-slider').addEventListener('input', (e) => {
+        const value = parseFloat(e.target.value);
+        document.getElementById('master-volume-value').textContent = Math.round(value * 100) + '%';
+        setMasterVolume(value);
+    });
+
+    // Refresh status every 2 seconds
+    setInterval(refreshStatus, 2000);
+});
+
+// ============================================================================
+// PLAYBACK FUNCTIONS
+// ============================================================================
+
+async function initPlayback() {
+    try {
+        // Load file list
+        const response = await fetch(`${API_BASE}/api/playback/files`);
+        const data = await response.json();
+
+        if (data.success) {
+            const select = document.getElementById('file-select');
+            select.innerHTML = '';
+            data.files.forEach(file => {
+                const option = document.createElement('option');
+                option.value = file;
+                option.textContent = file;
+                select.appendChild(option);
+            });
+        }
+
+        // Get current status
+        await refreshPlaybackStatus();
+    } catch (error) {
+        console.error('Error initializing playback:', error);
+    }
+}
+
+async function refreshPlaybackStatus() {
+    try {
+        const response = await fetch(`${API_BASE}/api/playback/status`);
+        const data = await response.json();
+
+        if (data.success) {
+            // Update status display
+            const statusEl = document.getElementById('playback-status');
+            if (data.playing) {
+                statusEl.textContent = 'Playing';
+                statusEl.className = 'status playing';
+            } else {
+                statusEl.textContent = 'Stopped';
+                statusEl.className = 'status stopped';
+            }
+
+            // Update volume slider
+            const volumeSlider = document.getElementById('playback-volume');
+            volumeSlider.value = data.volume;
+            document.getElementById('playback-volume-value').textContent = Math.round(data.volume * 100) + '%';
+
+            // Update file select
+            const fileSelect = document.getElementById('file-select');
+            if (data.file) {
+                for (let i = 0; i < fileSelect.options.length; i++) {
+                    if (fileSelect.options[i].value === data.file) {
+                        fileSelect.selectedIndex = i;
+                        break;
+                    }
+                }
+            }
+        }
+    } catch (error) {
+        console.error('Error refreshing playback status:', error);
+    }
+}
+
+async function loadFile() {
+    const select = document.getElementById('file-select');
+    const file = select.value;
+
+    try {
+        const response = await fetch(`${API_BASE}/api/playback/load`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({file})
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            console.log('File loaded:', file);
+        } else {
+            alert('Error loading file: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error loading file:', error);
+        alert('Error loading file');
+    }
+}
+
+async function playbackPlay() {
+    try {
+        const response = await fetch(`${API_BASE}/api/playback/play`, {
+            method: 'POST'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            await refreshPlaybackStatus();
+        } else {
+            alert('Error starting playback: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error starting playback:', error);
+        alert('Error starting playback');
+    }
+}
+
+async function playbackStop() {
+    try {
+        const response = await fetch(`${API_BASE}/api/playback/stop`, {
+            method: 'POST'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            await refreshPlaybackStatus();
+        } else {
+            alert('Error stopping playback: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error stopping playback:', error);
+        alert('Error stopping playback');
+    }
+}
+
+async function setPlaybackVolume(volume) {
+    try {
+        await fetch(`${API_BASE}/api/playback/volume`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({volume})
+        });
+    } catch (error) {
+        console.error('Error setting playback volume:', error);
+    }
+}
+
+// ============================================================================
+// EFFECTS FUNCTIONS
+// ============================================================================
+
+async function initEffects() {
+    await loadEffects('input1');
+    await loadEffects('input2');
+}
+
+async function loadEffects(track) {
+    try {
+        const response = await fetch(`${API_BASE}/api/effects/${track}`);
+        const data = await response.json();
+
+        if (data.success) {
+            renderEffects(track, data.effects);
+        }
+    } catch (error) {
+        console.error(`Error loading ${track} effects:`, error);
+    }
+}
+
+function renderEffects(track, effects) {
+    const container = document.getElementById(`${track}-effects`);
+    container.innerHTML = '';
+
+    if (effects.length === 0) {
+        container.innerHTML = '<p>No effects found</p>';
+        return;
+    }
+
+    effects.forEach(effect => {
+        const card = document.createElement('div');
+        card.className = 'effect-card' + (effect.bypassed ? '' : ' active');
+        card.id = `${track}-${effect.name}`;
+
+        let html = `
+            <div class="effect-header">
+                <div class="effect-name">${effect.label}</div>
+                <label class="toggle-switch">
+                    <input type="checkbox" ${effect.bypassed ? '' : 'checked'}
+                           onchange="toggleEffect('${track}', '${effect.name}', this.checked)">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+        `;
+
+        // Add parameter controls
+        if (effect.parameters.length > 0) {
+            html += '<div class="effect-params">';
+            effect.parameters.forEach(param => {
+                html += `
+                    <div class="slider-container">
+                        <div class="slider-label">
+                            <span>${param.label}</span>
+                            <span id="${track}-${effect.name}-${param.name}-value">${formatParamValue(param)}</span>
+                        </div>
+                        <input type="range"
+                               id="${track}-${effect.name}-${param.name}"
+                               min="${param.min}"
+                               max="${param.max}"
+                               step="${getStep(param)}"
+                               value="${param.value}"
+                               oninput="setEffectParameter('${track}', '${effect.name}', '${param.name}', this.value, '${param.unit}')">
+                    </div>
+                `;
+            });
+            html += '</div>';
+        }
+
+        card.innerHTML = html;
+        container.appendChild(card);
+    });
+}
+
+function formatParamValue(param) {
+    let value = param.value.toFixed(2);
+    if (param.unit) {
+        value += ' ' + param.unit;
+    }
+    return value;
+}
+
+function getStep(param) {
+    const range = param.max - param.min;
+    if (range <= 1) return 0.01;
+    if (range <= 10) return 0.1;
+    return 1;
+}
+
+async function toggleEffect(track, processor, enabled) {
+    try {
+        const response = await fetch(`${API_BASE}/api/effects/${track}/${processor}/bypass`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({bypassed: !enabled})
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            // Update card styling
+            const card = document.getElementById(`${track}-${processor}`);
+            if (enabled) {
+                card.classList.add('active');
+            } else {
+                card.classList.remove('active');
+            }
+        } else {
+            alert('Error toggling effect: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error toggling effect:', error);
+        alert('Error toggling effect');
+    }
+}
+
+async function setEffectParameter(track, processor, parameter, value, unit) {
+    // Update display immediately
+    const displayEl = document.getElementById(`${track}-${processor}-${parameter}-value`);
+    if (displayEl) {
+        let displayValue = parseFloat(value).toFixed(2);
+        if (unit) displayValue += ' ' + unit;
+        displayEl.textContent = displayValue;
+    }
+
+    // Send to server
+    try {
+        await fetch(`${API_BASE}/api/effects/${track}/${processor}/parameter`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({parameter, value: parseFloat(value)})
+        });
+    } catch (error) {
+        console.error('Error setting parameter:', error);
+    }
+}
+
+// ============================================================================
+// MIDI FUNCTIONS
+// ============================================================================
+
+async function reconnectMidi() {
+    try {
+        const response = await fetch(`${API_BASE}/api/midi/reconnect`, {
+            method: 'POST'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            alert('MIDI keyboard reconnected successfully');
+        } else {
+            alert('Error reconnecting MIDI: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error reconnecting MIDI:', error);
+        alert('Error reconnecting MIDI');
+    }
+}
+
+// ============================================================================
+// RECORDING FUNCTIONS
+// ============================================================================
+
+async function startRecording() {
+    try {
+        const response = await fetch(`${API_BASE}/api/recording/start`, {
+            method: 'POST'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            await refreshRecordingStatus();
+        } else {
+            alert('Error starting recording: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error starting recording:', error);
+        alert('Error starting recording');
+    }
+}
+
+async function stopRecording() {
+    try {
+        const response = await fetch(`${API_BASE}/api/recording/stop`, {
+            method: 'POST'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            await refreshRecordingStatus();
+        } else {
+            alert('Error stopping recording: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error stopping recording:', error);
+        alert('Error stopping recording');
+    }
+}
+
+async function refreshRecordingStatus() {
+    try {
+        const response = await fetch(`${API_BASE}/api/recording/status`);
+        const data = await response.json();
+
+        if (data.success) {
+            const statusEl = document.getElementById('recording-status');
+            if (data.recording) {
+                statusEl.textContent = 'Recording';
+                statusEl.className = 'status recording';
+            } else {
+                statusEl.textContent = 'Not Recording';
+                statusEl.className = 'status stopped';
+            }
+        }
+    } catch (error) {
+        console.error('Error refreshing recording status:', error);
+    }
+}
+
+// ============================================================================
+// MASTER FUNCTIONS
+// ============================================================================
+
+async function initMaster() {
+    try {
+        const response = await fetch(`${API_BASE}/api/master/volume`);
+        const data = await response.json();
+
+        if (data.success) {
+            const slider = document.getElementById('master-volume-slider');
+            slider.value = data.volume;
+            document.getElementById('master-volume-value').textContent = Math.round(data.volume * 100) + '%';
+        }
+    } catch (error) {
+        console.error('Error initializing master volume:', error);
+    }
+}
+
+async function setMasterVolume(volume) {
+    try {
+        await fetch(`${API_BASE}/api/master/volume`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({volume})
+        });
+    } catch (error) {
+        console.error('Error setting master volume:', error);
+    }
+}
+
+// ============================================================================
+// STATUS REFRESH
+// ============================================================================
+
+async function refreshStatus() {
+    await refreshPlaybackStatus();
+    await refreshRecordingStatus();
+}
