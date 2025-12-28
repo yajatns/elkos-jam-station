@@ -26,6 +26,24 @@ document.addEventListener('DOMContentLoaded', () => {
         setMasterVolume(value);
     });
 
+    // Prevent file select from being reset while user is interacting
+    const fileSelect = document.getElementById('file-select');
+    fileSelect.addEventListener('mousedown', () => {
+        fileSelectInteracting = true;
+    });
+    fileSelect.addEventListener('change', () => {
+        // Keep flag true for a moment to allow user to click Load button
+        setTimeout(() => {
+            fileSelectInteracting = false;
+        }, 500);
+    });
+    fileSelect.addEventListener('blur', () => {
+        // Reset flag when user clicks away
+        setTimeout(() => {
+            fileSelectInteracting = false;
+        }, 100);
+    });
+
     // Refresh status every 2 seconds
     setInterval(refreshStatus, 2000);
 });
@@ -58,6 +76,9 @@ async function initPlayback() {
     }
 }
 
+// Track if user is interacting with file select
+let fileSelectInteracting = false;
+
 async function refreshPlaybackStatus() {
     try {
         const response = await fetch(`${API_BASE}/api/playback/status`);
@@ -79,9 +100,9 @@ async function refreshPlaybackStatus() {
             volumeSlider.value = data.volume;
             document.getElementById('playback-volume-value').textContent = Math.round(data.volume * 100) + '%';
 
-            // Update file select
+            // Update file select only if user is not interacting with it
             const fileSelect = document.getElementById('file-select');
-            if (data.file) {
+            if (data.file && !fileSelectInteracting) {
                 for (let i = 0; i < fileSelect.options.length; i++) {
                     if (fileSelect.options[i].value === data.file) {
                         fileSelect.selectedIndex = i;
@@ -109,6 +130,9 @@ async function loadFile() {
 
         if (data.success) {
             console.log('File loaded:', file);
+            // Reset interaction flag and refresh status
+            fileSelectInteracting = false;
+            await refreshPlaybackStatus();
         } else {
             alert('Error loading file: ' + data.error);
         }

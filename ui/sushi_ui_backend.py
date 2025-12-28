@@ -18,10 +18,28 @@ controller = sushi.SushiController()
 
 # Soundfiles directory
 SOUNDFILES_DIR = "/home/mind/soundfiles"
+RECORDINGS_DIR = "/home/mind/recordings"
 
 # Cache processor and parameter IDs
 processor_cache = {}
 parameter_cache = {}
+
+def get_latest_recording():
+    """Find the latest recording file in the recordings directory"""
+    try:
+        # Pattern matches: recording.wav, recording_1.wav, recording_2.wav, etc.
+        recording_files = glob.glob(f"{RECORDINGS_DIR}/recording*.wav")
+
+        if not recording_files:
+            return None
+
+        # Sort by modification time (newest first)
+        recording_files.sort(key=lambda x: os.path.getmtime(x), reverse=True)
+
+        return recording_files[0]
+    except Exception as e:
+        print(f"Error finding latest recording: {e}")
+        return None
 
 def get_processor_id(name):
     """Get processor ID by name (cached)"""
@@ -426,9 +444,9 @@ def stop_recording():
 def recording_info():
     """Get info about the last recording"""
     try:
-        recording_path = "/home/mind/recordings/recording.wav"
+        recording_path = get_latest_recording()
 
-        if not os.path.exists(recording_path):
+        if not recording_path or not os.path.exists(recording_path):
             return jsonify({
                 'success': True,
                 'exists': False,
@@ -457,7 +475,8 @@ def recording_info():
             'size': file_size,
             'size_formatted': size_str,
             'modified': modified_date,
-            'path': recording_path
+            'path': recording_path,
+            'filename': os.path.basename(recording_path)
         })
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -466,9 +485,9 @@ def recording_info():
 def download_recording():
     """Download the last recording"""
     try:
-        recording_path = "/home/mind/recordings/recording.wav"
+        recording_path = get_latest_recording()
 
-        if not os.path.exists(recording_path):
+        if not recording_path or not os.path.exists(recording_path):
             return jsonify({
                 'success': False,
                 'error': 'No recording found'
