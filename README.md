@@ -24,7 +24,8 @@ This project provides a production-ready jam station setup with:
 - Toggle effects on/off with visual feedback
 - Backing track selection and playback control
 - MIDI keyboard reconnection
-- Recording controls (start/stop)
+- Recording controls (start/stop/download)
+- One-click recording download with timestamped filenames
 - Master volume control
 - Responsive design for desktop, tablet, and mobile
 
@@ -190,6 +191,8 @@ The UI provides a REST API over HTTP:
 - `GET /recording/status` - Recording status
 - `POST /recording/start` - Start recording
 - `POST /recording/stop` - Stop recording
+- `GET /recording/info` - Get last recording info (size, date)
+- `GET /recording/download` - Download last recording
 - `GET /master/volume` - Get master volume
 - `POST /master/volume` - Set master volume
 

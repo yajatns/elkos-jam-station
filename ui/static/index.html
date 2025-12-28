@@ -416,12 +416,16 @@
                 <h2 onclick="togglePanel(this)">Recording</h2>
                 <div class="panel-content">
                 <div class="button-group">
-                    <button onclick="startRecording()" class="danger">Start Recording</button>
-                    <button onclick="stopRecording()" class="secondary">Stop Recording</button>
+                    <button onclick="startRecording()" class="danger">Start</button>
+                    <button onclick="stopRecording()" class="secondary">Stop</button>
                 </div>
                 <div class="control-group">
-                    Status: <span id="recording-status" class="status stopped">Not Recording</span>
+                    <span id="recording-status" class="status stopped">Ready</span>
                 </div>
+                <div id="recording-info" style="font-size: 11px; color: #888; margin-top: 10px;">
+                    No recording
+                </div>
+                <button onclick="downloadRecording()" class="success" style="width: 100%; margin-top: 10px;" id="download-recording-btn">Download Last Recording</button>
                 </div>
             </div>
 

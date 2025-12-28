@@ -422,6 +422,74 @@ def stop_recording():
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/api/recording/info')
+def recording_info():
+    """Get info about the last recording"""
+    try:
+        recording_path = "/home/mind/recordings/recording.wav"
+
+        if not os.path.exists(recording_path):
+            return jsonify({
+                'success': True,
+                'exists': False,
+                'message': 'No recording found'
+            })
+
+        # Get file stats
+        stat_info = os.stat(recording_path)
+        file_size = stat_info.st_size
+        modified_time = stat_info.st_mtime
+
+        # Format file size
+        if file_size < 1024:
+            size_str = f"{file_size} B"
+        elif file_size < 1024 * 1024:
+            size_str = f"{file_size / 1024:.1f} KB"
+        else:
+            size_str = f"{file_size / (1024 * 1024):.1f} MB"
+
+        from datetime import datetime
+        modified_date = datetime.fromtimestamp(modified_time).strftime('%Y-%m-%d %H:%M:%S')
+
+        return jsonify({
+            'success': True,
+            'exists': True,
+            'size': file_size,
+            'size_formatted': size_str,
+            'modified': modified_date,
+            'path': recording_path
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/recording/download')
+def download_recording():
+    """Download the last recording"""
+    try:
+        recording_path = "/home/mind/recordings/recording.wav"
+
+        if not os.path.exists(recording_path):
+            return jsonify({
+                'success': False,
+                'error': 'No recording found'
+            }), 404
+
+        from flask import send_file
+        from datetime import datetime
+
+        # Generate filename with timestamp
+        timestamp = datetime.now().strftime('%Y%m%d-%H%M%S')
+        download_name = f"jam-recording-{timestamp}.wav"
+
+        return send_file(
+            recording_path,
+            mimetype='audio/wav',
+            as_attachment=True,
+            download_name=download_name
+        )
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 # ============================================================================
 # MASTER
 # ============================================================================

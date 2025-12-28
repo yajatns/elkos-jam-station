@@ -445,8 +445,41 @@ async function refreshRecordingStatus() {
                 statusEl.className = 'status stopped';
             }
         }
+
+        // Also refresh recording info
+        await refreshRecordingInfo();
     } catch (error) {
         console.error('Error refreshing recording status:', error);
+    }
+}
+
+async function refreshRecordingInfo() {
+    try {
+        const response = await fetch(`${API_BASE}/api/recording/info`);
+        const data = await response.json();
+
+        const infoEl = document.getElementById('recording-info');
+        const downloadBtn = document.getElementById('download-recording-btn');
+
+        if (data.success && data.exists) {
+            infoEl.innerHTML = `Last: ${data.size_formatted}<br>${data.modified}`;
+            downloadBtn.disabled = false;
+        } else {
+            infoEl.textContent = 'No recording';
+            downloadBtn.disabled = true;
+        }
+    } catch (error) {
+        console.error('Error refreshing recording info:', error);
+    }
+}
+
+async function downloadRecording() {
+    try {
+        // Open download in new window
+        window.open(`${API_BASE}/api/recording/download`, '_blank');
+    } catch (error) {
+        console.error('Error downloading recording:', error);
+        alert('Error downloading recording');
     }
 }
 

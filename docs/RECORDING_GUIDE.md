@@ -27,16 +27,33 @@ The ElkOS Jam Station now includes full recording functionality using Sushi's bu
 
 1. **Open UI:** `http://10.0.0.166:5000`
 2. **Navigate to Recording panel** (upper right)
-3. **Click "Start Recording"** button (turns red, status shows "Recording")
+3. **Click "Start"** button (status turns red "Recording")
 4. **Play your music** (all tracks are being recorded)
-5. **Click "Stop Recording"** button when done
-6. **File saved:** `/home/mind/recordings/recording.wav`
+5. **Click "Stop"** button when done
+6. **Recording info appears:** Shows file size and timestamp
+7. **Click "Download Last Recording"** button to save to your computer
+   - File automatically downloads with timestamp in filename
+   - Example: `jam-recording-20251228-225326.wav`
 
 ### Status Indicators
 
 - **"Ready"** (gray) - Recording available, not currently recording
 - **"Recording"** (red, pulsing) - Currently recording to file
 - **"Not Available"** (gray) - Plugin not loaded (shouldn't happen now)
+
+### Recording Info Display
+
+Below the status, you'll see information about the last recording:
+- **"No recording"** - No recording file exists yet
+- **"Last: 368.3 KB"** - Shows file size of last recording
+- **Timestamp** - Date and time of last recording (e.g., "2025-12-28 22:53:26")
+
+### Download Button
+
+- **Enabled** (green) - Recording file exists, click to download
+- **Disabled** (gray) - No recording available yet
+- Downloads automatically with timestamped filename
+- Keeps original file on Pi for backup
 
 ---
 
@@ -85,6 +102,41 @@ curl http://10.0.0.166:5000/api/recording/status
 }
 ```
 
+### Get Recording Info
+```bash
+curl http://10.0.0.166:5000/api/recording/info
+```
+
+**Response (recording exists):**
+```json
+{
+  "success": true,
+  "exists": true,
+  "size": 377132,
+  "size_formatted": "368.3 KB",
+  "modified": "2025-12-28 22:53:26",
+  "path": "/home/mind/recordings/recording.wav"
+}
+```
+
+**Response (no recording):**
+```json
+{
+  "success": true,
+  "exists": false,
+  "message": "No recording found"
+}
+```
+
+### Download Recording
+```bash
+curl -O -J http://10.0.0.166:5000/api/recording/download
+```
+
+**Response:**
+- Downloads file with timestamped name: `jam-recording-20251228-225326.wav`
+- Returns 404 if no recording exists
+
 ---
 
 ## File Details
@@ -100,23 +152,30 @@ curl http://10.0.0.166:5000/api/recording/status
 
 ### File Naming
 
-Currently, all recordings overwrite `recording.wav`. To preserve recordings:
+**On Pi:** All recordings save to `recording.wav` (overwrites previous)
 
-**Option 1: Rename after recording (SSH)**
+**Downloaded files:** Automatically timestamped when downloaded via UI
+- Format: `jam-recording-YYYYMMDD-HHMMSS.wav`
+- Example: `jam-recording-20251228-225326.wav`
+- Each download gets a unique name
+- Original file stays on Pi for backup
+
+**To preserve recordings on Pi:**
+
+**Option 1: Download via UI (Recommended)**
+- Click "Download Last Recording" button
+- Automatically gets unique timestamped filename
+
+**Option 2: Rename after recording (SSH)**
 ```bash
 ssh mind@10.0.0.166
 cd /home/mind/recordings
 mv recording.wav "my-jam-$(date +%Y%m%d-%H%M%S).wav"
 ```
 
-**Option 2: Rename after recording (via SCP)**
+**Option 3: Download via API**
 ```bash
-scp mind@10.0.0.166:/home/mind/recordings/recording.wav ./my-jam.wav
-```
-
-**Option 3: Copy before next recording**
-```bash
-ssh mind@10.0.0.166 "cp /home/mind/recordings/recording.wav /home/mind/recordings/jam-backup-$(date +%s).wav"
+curl -O -J http://10.0.0.166:5000/api/recording/download
 ```
 
 ---
@@ -179,9 +238,20 @@ cd /home/mind/recordings
 ls -lh
 ```
 
+### Via Web UI (Easiest!)
+1. Open `http://10.0.0.166:5000`
+2. Go to Recording panel
+3. Click "Download Last Recording" button
+4. File automatically downloads to your computer
+
 ### Download via SCP
 ```bash
 scp mind@10.0.0.166:/home/mind/recordings/recording.wav ./
+```
+
+### Download via API
+```bash
+curl -O -J http://10.0.0.166:5000/api/recording/download
 ```
 
 ### Play on Pi (if speakers connected)
@@ -299,16 +369,20 @@ Potential improvements for recording feature:
 
 ### Quick Recording Session
 ```bash
-# Start UI
+# 1. Start UI
 open http://10.0.0.166:5000
 
-# Load backing track, enable effects, adjust levels
-# Click "Start Recording"
-# Play for 3 minutes
-# Click "Stop Recording"
+# 2. Load backing track, enable effects, adjust levels
 
-# Download the recording
-scp mind@10.0.0.166:/home/mind/recordings/recording.wav ./my-jam.wav
+# 3. Click "Start" in Recording panel
+# 4. Play for 3 minutes
+# 5. Click "Stop"
+
+# 6. Recording info appears showing file size and time
+# 7. Click "Download Last Recording" button
+# 8. File automatically downloads with timestamp
+
+# That's it! File saved locally with unique name.
 ```
 
 ### Automated Recording via API
