@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPlayback();
     initMaster();
     initEffects();
+    initMidi();
 
     // Set up event listeners
     document.getElementById('playback-volume').addEventListener('input', (e) => {
@@ -28,20 +29,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Prevent file select from being reset while user is interacting
     const fileSelect = document.getElementById('file-select');
+    fileSelect.addEventListener('focus', () => {
+        fileSelectInteracting = true;
+        console.log('File select focused - blocking auto-refresh');
+    });
     fileSelect.addEventListener('mousedown', () => {
         fileSelectInteracting = true;
+        console.log('File select mousedown - blocking auto-refresh');
     });
     fileSelect.addEventListener('change', () => {
-        // Keep flag true for a moment to allow user to click Load button
+        console.log('File select changed to:', fileSelect.value);
+        // Keep flag true longer to allow user to click Load button
         setTimeout(() => {
             fileSelectInteracting = false;
-        }, 500);
+            console.log('File select interaction timeout - allowing auto-refresh');
+        }, 3000);
     });
     fileSelect.addEventListener('blur', () => {
-        // Reset flag when user clicks away
+        // Only reset if blur happens without a recent change
         setTimeout(() => {
             fileSelectInteracting = false;
-        }, 100);
+            console.log('File select blur - allowing auto-refresh');
+        }, 500);
     });
 
     // Refresh status every 2 seconds
@@ -105,10 +114,15 @@ async function refreshPlaybackStatus() {
             if (data.file && !fileSelectInteracting) {
                 for (let i = 0; i < fileSelect.options.length; i++) {
                     if (fileSelect.options[i].value === data.file) {
-                        fileSelect.selectedIndex = i;
+                        if (fileSelect.selectedIndex !== i) {
+                            console.log('Auto-updating file select from', fileSelect.value, 'to', data.file);
+                            fileSelect.selectedIndex = i;
+                        }
                         break;
                     }
                 }
+            } else if (fileSelectInteracting) {
+                console.log('Skipping file select update - user is interacting');
             }
         }
     } catch (error) {
@@ -121,6 +135,7 @@ async function loadFile() {
     const file = select.value;
 
     try {
+        console.log('Loading file:', file);
         const response = await fetch(`${API_BASE}/api/playback/load`, {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
@@ -129,16 +144,20 @@ async function loadFile() {
         const data = await response.json();
 
         if (data.success) {
-            console.log('File loaded:', file);
-            // Reset interaction flag and refresh status
+            console.log('File loaded successfully:', file);
+            // Reset interaction flag immediately when Load is clicked
             fileSelectInteracting = false;
+            // Wait a moment for Sushi to update, then refresh
+            await new Promise(resolve => setTimeout(resolve, 100));
             await refreshPlaybackStatus();
         } else {
             alert('Error loading file: ' + data.error);
+            fileSelectInteracting = false;
         }
     } catch (error) {
         console.error('Error loading file:', error);
         alert('Error loading file');
+        fileSelectInteracting = false;
     }
 }
 
@@ -393,21 +412,57 @@ async function setEffectParameter(track, processor, parameter, value, unit) {
 // MIDI FUNCTIONS
 // ============================================================================
 
+async function initMidi() {
+    await refreshMidiStatus();
+}
+
+async function refreshMidiStatus() {
+    try {
+        const response = await fetch(`${API_BASE}/api/midi/status`);
+        const data = await response.json();
+
+        const statusEl = document.getElementById('midi-status');
+
+        if (data.success && data.connected) {
+            statusEl.textContent = 'Connected';
+            statusEl.className = 'status playing';
+        } else if (data.success && data.keyboard_port) {
+            statusEl.textContent = 'Disconnected';
+            statusEl.className = 'status stopped';
+        } else {
+            statusEl.textContent = 'No Keyboard';
+            statusEl.className = 'status stopped';
+        }
+    } catch (error) {
+        console.error('Error refreshing MIDI status:', error);
+        const statusEl = document.getElementById('midi-status');
+        statusEl.textContent = 'Error';
+        statusEl.className = 'status stopped';
+    }
+}
+
 async function reconnectMidi() {
     try {
+        const statusEl = document.getElementById('midi-status');
+        statusEl.textContent = 'Connecting...';
+        statusEl.className = 'status stopped';
+
         const response = await fetch(`${API_BASE}/api/midi/reconnect`, {
             method: 'POST'
         });
         const data = await response.json();
 
         if (data.success) {
-            alert('MIDI keyboard reconnected successfully');
+            await refreshMidiStatus();
+            alert(`MIDI keyboard reconnected successfully\n${data.keyboard_port} → ${data.sushi_port}`);
         } else {
+            await refreshMidiStatus();
             alert('Error reconnecting MIDI: ' + data.error);
         }
     } catch (error) {
         console.error('Error reconnecting MIDI:', error);
-        alert('Error reconnecting MIDI');
+        await refreshMidiStatus();
+        alert('Error reconnecting MIDI: ' + error);
     }
 }
 
@@ -572,6 +627,7 @@ async function setMasterVolume(volume) {
 async function refreshStatus() {
     await refreshPlaybackStatus();
     await refreshRecordingStatus();
+    await refreshMidiStatus();
     // Refresh mini views
     await loadEffectsMini('input1');
     await loadEffectsMini('input2');

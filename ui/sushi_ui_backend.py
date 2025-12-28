@@ -313,15 +313,117 @@ def set_parameter(track, processor):
 # MIDI
 # ============================================================================
 
+@app.route('/api/midi/status')
+def midi_status():
+    """Get MIDI connection status"""
+    try:
+        # Get list of MIDI ports
+        result = subprocess.run(['aconnect', '-l'], capture_output=True, text=True)
+
+        keyboard_port = None
+        sushi_port = None
+        connected = False
+
+        # Parse output to find keyboard and sushi
+        lines = result.stdout.split('\n')
+        for i, line in enumerate(lines):
+            if 'Keyboard' in line or 'keyboard' in line:
+                # Extract port number from "client 24: 'Digital Keyboard'" format
+                if 'client' in line:
+                    parts = line.split()
+                    # Find 'client' and take the next element
+                    for j, part in enumerate(parts):
+                        if part == 'client' and j + 1 < len(parts):
+                            port_num = parts[j + 1].rstrip(':')
+                            keyboard_port = f"{port_num}:0"
+                            break
+            elif 'Sushi' in line:
+                # Extract port number from "client 128: 'Sushi'" format
+                if 'client' in line:
+                    parts = line.split()
+                    for j, part in enumerate(parts):
+                        if part == 'client' and j + 1 < len(parts):
+                            port_num = parts[j + 1].rstrip(':')
+                            sushi_port = f"{port_num}:0"
+                            break
+
+        # Check if they're connected by looking for "Connecting To" in aconnect -l output
+        if keyboard_port and sushi_port:
+            # Look for "Connecting To: <sushi_port>" after the keyboard port
+            keyboard_found = False
+            for i, line in enumerate(lines):
+                if keyboard_port.split(':')[0] in line and 'Keyboard' in line:
+                    keyboard_found = True
+                elif keyboard_found and 'Connecting To:' in line:
+                    # Check if it's connecting to Sushi
+                    if sushi_port.split(':')[0] in line:
+                        connected = True
+                    break
+                elif keyboard_found and 'client' in line:
+                    # Moved to next client, no connection found
+                    break
+
+        return jsonify({
+            'success': True,
+            'keyboard_port': keyboard_port,
+            'sushi_port': sushi_port,
+            'connected': connected
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @app.route('/api/midi/reconnect', methods=['POST'])
 def reconnect_midi():
     """Reconnect MIDI keyboard using aconnect"""
     try:
-        # Run aconnect command
-        result = subprocess.run(['aconnect', '16:0', '128:0'],
+        # First, get the actual keyboard port
+        result = subprocess.run(['aconnect', '-l'], capture_output=True, text=True)
+
+        keyboard_port = None
+        sushi_port = None
+
+        # Parse output to find keyboard and sushi ports
+        lines = result.stdout.split('\n')
+        for line in lines:
+            if 'Keyboard' in line or 'keyboard' in line:
+                # Extract port number from "client 24: 'Digital Keyboard'" format
+                if 'client' in line:
+                    parts = line.split()
+                    for j, part in enumerate(parts):
+                        if part == 'client' and j + 1 < len(parts):
+                            port_num = parts[j + 1].rstrip(':')
+                            keyboard_port = f"{port_num}:0"
+                            break
+            elif 'Sushi' in line:
+                # Extract port number from "client 128: 'Sushi'" format
+                if 'client' in line:
+                    parts = line.split()
+                    for j, part in enumerate(parts):
+                        if part == 'client' and j + 1 < len(parts):
+                            port_num = parts[j + 1].rstrip(':')
+                            sushi_port = f"{port_num}:0"
+                            break
+
+        if not keyboard_port:
+            return jsonify({'success': False, 'error': 'MIDI keyboard not found'}), 404
+
+        if not sushi_port:
+            return jsonify({'success': False, 'error': 'Sushi MIDI port not found'}), 404
+
+        # Disconnect if already connected (ignore errors)
+        subprocess.run(['aconnect', '-d', keyboard_port, sushi_port],
+                       capture_output=True, text=True)
+
+        # Connect keyboard to Sushi
+        result = subprocess.run(['aconnect', keyboard_port, sushi_port],
                                 capture_output=True, text=True)
+
         if result.returncode == 0:
-            return jsonify({'success': True})
+            return jsonify({
+                'success': True,
+                'keyboard_port': keyboard_port,
+                'sushi_port': sushi_port
+            })
         else:
             return jsonify({'success': False, 'error': result.stderr}), 500
     except Exception as e:
