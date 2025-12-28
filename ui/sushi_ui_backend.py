@@ -345,34 +345,30 @@ def get_instruments():
 @app.route('/api/recording/status')
 def recording_status():
     """Get recording status"""
-    try:
-        mode = controller.transport.get_playing_mode()
-        return jsonify({
-            'success': True,
-            'recording': str(mode) == 'PlayingMode.RECORDING'
-        })
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+    # Note: Recording requires wav_recorder plugin in config
+    return jsonify({
+        'success': True,
+        'recording': False,
+        'note': 'Recording requires wav_recorder plugin'
+    })
 
 @app.route('/api/recording/start', methods=['POST'])
 def start_recording():
     """Start recording"""
-    try:
-        # Note: Recording requires wav_recorder plugin in config
-        # This sets the transport to RECORDING mode
-        controller.transport.set_playing_mode(sushi.PlayingMode.RECORDING)
-        return jsonify({'success': True})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+    # Note: Recording requires wav_recorder plugin to be added to config
+    return jsonify({
+        'success': False,
+        'error': 'Recording requires wav_recorder plugin in Sushi configuration'
+    }), 501
 
 @app.route('/api/recording/stop', methods=['POST'])
 def stop_recording():
     """Stop recording"""
-    try:
-        controller.transport.set_playing_mode(sushi.PlayingMode.PLAYING)
-        return jsonify({'success': True})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+    # Note: Recording requires wav_recorder plugin to be added to config
+    return jsonify({
+        'success': False,
+        'error': 'Recording requires wav_recorder plugin in Sushi configuration'
+    }), 501
 
 # ============================================================================
 # MASTER

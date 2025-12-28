@@ -171,25 +171,81 @@ async function setPlaybackVolume(volume) {
 // ============================================================================
 
 async function initEffects() {
-    await loadEffects('input1');
-    await loadEffects('input2');
+    await loadEffectsMini('input1');
+    await loadEffectsMini('input2');
 }
 
-async function loadEffects(track) {
+// Toggle panel expand/collapse
+function togglePanel(header) {
+    const content = header.nextElementSibling;
+    header.classList.toggle('collapsed');
+    content.classList.toggle('collapsed');
+}
+
+// Show effects modal
+function showEffectsModal(track) {
+    const modal = document.getElementById('effects-modal');
+    const title = document.getElementById('modal-title');
+    const content = document.getElementById('modal-effects-content');
+
+    title.textContent = track === 'input1' ? 'Guitar/Mic - Effects Chain' : 'Tablet/Keys - Effects Chain';
+    modal.style.display = 'block';
+
+    // Load full effects into modal
+    loadEffectsFull(track, content);
+}
+
+// Hide effects modal
+function hideEffectsModal() {
+    const modal = document.getElementById('effects-modal');
+    modal.style.display = 'none';
+}
+
+// Close modal on Escape key
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        hideEffectsModal();
+    }
+});
+
+// Load mini view of effects (just show active count)
+async function loadEffectsMini(track) {
     try {
         const response = await fetch(`${API_BASE}/api/effects/${track}`);
         const data = await response.json();
 
         if (data.success) {
-            renderEffects(track, data.effects);
+            const container = document.getElementById(`${track}-effects-mini`);
+            const activeCount = data.effects.filter(e => !e.bypassed).length;
+            const totalCount = data.effects.length;
+
+            container.innerHTML = `
+                <div style="text-align: center; padding: 20px 0;">
+                    <div style="font-size: 2em; font-weight: bold; color: #00d4ff;">${activeCount}</div>
+                    <div style="font-size: 0.9em; color: #888;">of ${totalCount} effects active</div>
+                </div>
+            `;
+        }
+    } catch (error) {
+        console.error(`Error loading ${track} effects mini:`, error);
+    }
+}
+
+// Load full effects view
+async function loadEffectsFull(track, container) {
+    try {
+        const response = await fetch(`${API_BASE}/api/effects/${track}`);
+        const data = await response.json();
+
+        if (data.success) {
+            renderEffectsFull(track, data.effects, container);
         }
     } catch (error) {
         console.error(`Error loading ${track} effects:`, error);
     }
 }
 
-function renderEffects(track, effects) {
-    const container = document.getElementById(`${track}-effects`);
+function renderEffectsFull(track, effects, container) {
     container.innerHTML = '';
 
     if (effects.length === 0) {
@@ -207,7 +263,7 @@ function renderEffects(track, effects) {
                 <div class="effect-name">${effect.label}</div>
                 <label class="toggle-switch">
                     <input type="checkbox" ${effect.bypassed ? '' : 'checked'}
-                           onchange="toggleEffect('${track}', '${effect.name}', this.checked)">
+                           onchange="toggleEffectAndRefresh('${track}', '${effect.name}', this.checked)">
                     <span class="toggle-slider"></span>
                 </label>
             </div>
@@ -239,6 +295,12 @@ function renderEffects(track, effects) {
         card.innerHTML = html;
         container.appendChild(card);
     });
+}
+
+// Toggle effect and refresh mini view
+async function toggleEffectAndRefresh(track, processor, enabled) {
+    await toggleEffect(track, processor, enabled);
+    await loadEffectsMini(track);
 }
 
 function formatParamValue(param) {
@@ -330,59 +392,18 @@ async function reconnectMidi() {
 // ============================================================================
 
 async function startRecording() {
-    try {
-        const response = await fetch(`${API_BASE}/api/recording/start`, {
-            method: 'POST'
-        });
-        const data = await response.json();
-
-        if (data.success) {
-            await refreshRecordingStatus();
-        } else {
-            alert('Error starting recording: ' + data.error);
-        }
-    } catch (error) {
-        console.error('Error starting recording:', error);
-        alert('Error starting recording');
-    }
+    alert('Recording feature requires wav_recorder plugin to be added to the Sushi configuration.');
 }
 
 async function stopRecording() {
-    try {
-        const response = await fetch(`${API_BASE}/api/recording/stop`, {
-            method: 'POST'
-        });
-        const data = await response.json();
-
-        if (data.success) {
-            await refreshRecordingStatus();
-        } else {
-            alert('Error stopping recording: ' + data.error);
-        }
-    } catch (error) {
-        console.error('Error stopping recording:', error);
-        alert('Error stopping recording');
-    }
+    alert('Recording feature requires wav_recorder plugin to be added to the Sushi configuration.');
 }
 
 async function refreshRecordingStatus() {
-    try {
-        const response = await fetch(`${API_BASE}/api/recording/status`);
-        const data = await response.json();
-
-        if (data.success) {
-            const statusEl = document.getElementById('recording-status');
-            if (data.recording) {
-                statusEl.textContent = 'Recording';
-                statusEl.className = 'status recording';
-            } else {
-                statusEl.textContent = 'Not Recording';
-                statusEl.className = 'status stopped';
-            }
-        }
-    } catch (error) {
-        console.error('Error refreshing recording status:', error);
-    }
+    // Disabled - requires wav_recorder plugin
+    const statusEl = document.getElementById('recording-status');
+    statusEl.textContent = 'Not Available';
+    statusEl.className = 'status stopped';
 }
 
 // ============================================================================
@@ -422,5 +443,7 @@ async function setMasterVolume(volume) {
 
 async function refreshStatus() {
     await refreshPlaybackStatus();
-    await refreshRecordingStatus();
+    // Refresh mini views
+    await loadEffectsMini('input1');
+    await loadEffectsMini('input2');
 }
