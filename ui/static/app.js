@@ -414,6 +414,7 @@ async function setEffectParameter(track, processor, parameter, value, unit) {
 
 async function initMidi() {
     await refreshMidiStatus();
+    await refreshInstrumentSelection();
 }
 
 async function refreshMidiStatus() {
@@ -438,6 +439,55 @@ async function refreshMidiStatus() {
         const statusEl = document.getElementById('midi-status');
         statusEl.textContent = 'Error';
         statusEl.className = 'status stopped';
+    }
+}
+
+async function refreshInstrumentSelection() {
+    try {
+        const response = await fetch(`${API_BASE}/api/midi/instruments`);
+        const data = await response.json();
+
+        if (data.success) {
+            const select = document.getElementById('instrument-select');
+            const currentInstrument = data.current;
+
+            // Set the dropdown to match the current instrument
+            for (let i = 0; i < select.options.length; i++) {
+                if (select.options[i].value === currentInstrument) {
+                    select.selectedIndex = i;
+                    break;
+                }
+            }
+        }
+    } catch (error) {
+        console.error('Error refreshing instrument selection:', error);
+    }
+}
+
+async function switchInstrument() {
+    try {
+        const select = document.getElementById('instrument-select');
+        const processor = select.value;
+
+        console.log('Switching to instrument:', processor);
+
+        const response = await fetch(`${API_BASE}/api/midi/instruments/switch`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({processor})
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            console.log('Instrument switched successfully to:', data.active_instrument);
+        } else {
+            alert('Error switching instrument: ' + data.error);
+            await refreshInstrumentSelection(); // Revert dropdown
+        }
+    } catch (error) {
+        console.error('Error switching instrument:', error);
+        alert('Error switching instrument');
+        await refreshInstrumentSelection(); // Revert dropdown
     }
 }
 

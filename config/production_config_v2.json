@@ -150,7 +150,22 @@
             "plugins": [
                 {
                     "path": "mda-vst2/mdaPiano.so",
-                    "name": "keyboard_instrument",
+                    "name": "midi_piano",
+                    "type": "vst2x"
+                },
+                {
+                    "path": "mda-vst2/mdaEPiano.so",
+                    "name": "midi_epiano",
+                    "type": "vst2x"
+                },
+                {
+                    "path": "mda-vst2/mdaJX10.so",
+                    "name": "midi_jx10",
+                    "type": "vst2x"
+                },
+                {
+                    "path": "mda-vst2/mdaDX10.so",
+                    "name": "midi_dx10",
                     "type": "vst2x"
                 }
             ]
@@ -289,6 +304,22 @@
             "parameters": {
                 "gain": 1.0
             }
+        },
+        {
+            "processor": "midi_piano",
+            "bypassed": false
+        },
+        {
+            "processor": "midi_epiano",
+            "bypassed": true
+        },
+        {
+            "processor": "midi_jx10",
+            "bypassed": true
+        },
+        {
+            "processor": "midi_dx10",
+            "bypassed": true
         },
         {
             "processor": "backing_streamer",
