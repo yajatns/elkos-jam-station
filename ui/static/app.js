@@ -417,6 +417,8 @@ async function stopRecording() {
         const data = await response.json();
 
         if (data.success) {
+            // Wait a moment for file to be finalized
+            await new Promise(resolve => setTimeout(resolve, 1000));
             await refreshRecordingStatus();
         } else {
             alert('Error stopping recording: ' + data.error);
@@ -434,15 +436,21 @@ async function refreshRecordingStatus() {
 
         if (data.success) {
             const statusEl = document.getElementById('recording-status');
+            const downloadBtn = document.getElementById('download-recording-btn');
+
             if (data.available === false) {
                 statusEl.textContent = 'Not Available';
                 statusEl.className = 'status stopped';
             } else if (data.recording) {
                 statusEl.textContent = 'Recording';
                 statusEl.className = 'status recording';
+                // Disable download while recording
+                downloadBtn.disabled = true;
+                downloadBtn.style.opacity = '0.5';
             } else {
                 statusEl.textContent = 'Ready';
                 statusEl.className = 'status stopped';
+                downloadBtn.style.opacity = '1';
             }
         }
 
@@ -455,6 +463,16 @@ async function refreshRecordingStatus() {
 
 async function refreshRecordingInfo() {
     try {
+        const statusResponse = await fetch(`${API_BASE}/api/recording/status`);
+        const statusData = await statusResponse.json();
+
+        // Don't show info while recording
+        if (statusData.success && statusData.recording) {
+            const infoEl = document.getElementById('recording-info');
+            infoEl.innerHTML = '<span style="color: #ff006e;">Recording in progress...<br>Stop recording to download</span>';
+            return;
+        }
+
         const response = await fetch(`${API_BASE}/api/recording/info`);
         const data = await response.json();
 
@@ -475,6 +493,15 @@ async function refreshRecordingInfo() {
 
 async function downloadRecording() {
     try {
+        // Check if currently recording
+        const statusResponse = await fetch(`${API_BASE}/api/recording/status`);
+        const statusData = await statusResponse.json();
+
+        if (statusData.success && statusData.recording) {
+            alert('Please stop recording before downloading.\n\nClick the "Stop" button first, then download.');
+            return;
+        }
+
         // Open download in new window
         window.open(`${API_BASE}/api/recording/download`, '_blank');
     } catch (error) {
