@@ -414,6 +414,7 @@ async function setEffectParameter(track, processor, parameter, value, unit) {
 
 async function initMidi() {
     await refreshMidiStatus();
+    await loadInstruments();
     await loadPrograms();
 }
 
@@ -442,6 +443,62 @@ async function refreshMidiStatus() {
     }
 }
 
+async function loadInstruments() {
+    try {
+        const response = await fetch(`${API_BASE}/api/midi/instruments`);
+        const data = await response.json();
+
+        if (data.success) {
+            const select = document.getElementById('instrument-select');
+            select.innerHTML = '';
+
+            // Add all available instruments
+            data.instruments.forEach(instrument => {
+                const option = document.createElement('option');
+                option.value = instrument.processor;
+                option.textContent = instrument.name;
+                if (instrument.processor === data.current) {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            });
+
+            console.log(`Loaded ${data.instruments.length} instruments, current: ${data.current}`);
+        }
+    } catch (error) {
+        console.error('Error loading instruments:', error);
+    }
+}
+
+async function switchInstrument() {
+    try {
+        const select = document.getElementById('instrument-select');
+        const processor = select.value;
+
+        console.log('Switching to instrument:', processor);
+
+        const response = await fetch(`${API_BASE}/api/midi/instruments/switch`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({processor})
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            console.log('Instrument switched successfully to:', data.active_instrument);
+            // Reload programs for the new instrument
+            await loadPrograms();
+        } else {
+            alert('Error switching instrument: ' + data.error);
+            await loadInstruments(); // Reload instruments to revert dropdown
+        }
+    } catch (error) {
+        console.error('Error switching instrument:', error);
+        alert('Error switching instrument');
+        await loadInstruments(); // Reload instruments to revert dropdown
+    }
+}
+
 async function loadPrograms() {
     try {
         const response = await fetch(`${API_BASE}/api/midi/programs`);
@@ -462,7 +519,7 @@ async function loadPrograms() {
                 select.appendChild(option);
             });
 
-            console.log(`Loaded ${data.programs.length} piano programs, current: ${data.current_program}`);
+            console.log(`Loaded ${data.programs.length} programs for ${data.current_instrument}, current: ${data.current_program}`);
         }
     } catch (error) {
         console.error('Error loading programs:', error);
@@ -484,7 +541,7 @@ async function switchProgram() {
         const data = await response.json();
 
         if (data.success) {
-            console.log('Program switched successfully to:', data.program_name);
+            console.log(`Program switched to: ${data.program_name} on ${data.instrument}`);
         } else {
             alert('Error switching program: ' + data.error);
             await loadPrograms(); // Reload programs to revert dropdown

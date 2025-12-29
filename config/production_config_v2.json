@@ -138,7 +138,7 @@
             ]
         },
         {
-            "name": "midi_keyboard",
+            "name": "midi_piano_track",
             "channels": 2,
             "inputs": [],
             "outputs": [
@@ -150,22 +150,61 @@
             "plugins": [
                 {
                     "path": "mda-vst2/mdaPiano.so",
-                    "name": "midi_piano",
+                    "name": "piano_instrument",
                     "type": "vst2x"
-                },
+                }
+            ]
+        },
+        {
+            "name": "midi_epiano_track",
+            "channels": 2,
+            "inputs": [],
+            "outputs": [
+                {
+                    "engine_bus": 0,
+                    "track_bus": 0
+                }
+            ],
+            "plugins": [
                 {
                     "path": "mda-vst2/mdaEPiano.so",
-                    "name": "midi_epiano",
+                    "name": "epiano_instrument",
                     "type": "vst2x"
-                },
+                }
+            ]
+        },
+        {
+            "name": "midi_jx10_track",
+            "channels": 2,
+            "inputs": [],
+            "outputs": [
+                {
+                    "engine_bus": 0,
+                    "track_bus": 0
+                }
+            ],
+            "plugins": [
                 {
                     "path": "mda-vst2/mdaJX10.so",
-                    "name": "midi_jx10",
+                    "name": "jx10_instrument",
                     "type": "vst2x"
-                },
+                }
+            ]
+        },
+        {
+            "name": "midi_dx10_track",
+            "channels": 2,
+            "inputs": [],
+            "outputs": [
+                {
+                    "engine_bus": 0,
+                    "track_bus": 0
+                }
+            ],
+            "plugins": [
                 {
                     "path": "mda-vst2/mdaDX10.so",
-                    "name": "midi_dx10",
+                    "name": "dx10_instrument",
                     "type": "vst2x"
                 }
             ]
@@ -209,7 +248,25 @@
             {
                 "port": 0,
                 "channel": "all",
-                "track": "midi_keyboard",
+                "track": "midi_piano_track",
+                "raw_midi": false
+            },
+            {
+                "port": 0,
+                "channel": "all",
+                "track": "midi_epiano_track",
+                "raw_midi": false
+            },
+            {
+                "port": 0,
+                "channel": "all",
+                "track": "midi_jx10_track",
+                "raw_midi": false
+            },
+            {
+                "port": 0,
+                "channel": "all",
+                "track": "midi_dx10_track",
                 "raw_midi": false
             }
         ]
@@ -306,19 +363,19 @@
             }
         },
         {
-            "processor": "midi_piano",
+            "processor": "piano_instrument",
             "bypassed": false
         },
         {
-            "processor": "midi_epiano",
+            "processor": "epiano_instrument",
             "bypassed": true
         },
         {
-            "processor": "midi_jx10",
+            "processor": "jx10_instrument",
             "bypassed": true
         },
         {
-            "processor": "midi_dx10",
+            "processor": "dx10_instrument",
             "bypassed": true
         },
         {

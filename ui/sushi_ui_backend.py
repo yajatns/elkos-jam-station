@@ -429,13 +429,86 @@ def reconnect_midi():
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/api/midi/instruments')
+def get_instruments():
+    """Get all available instruments and current active one"""
+    try:
+        instruments = [
+            {'name': 'Piano', 'processor': 'piano_instrument'},
+            {'name': 'Electric Piano', 'processor': 'epiano_instrument'},
+            {'name': 'JX10 Synth', 'processor': 'jx10_instrument'},
+            {'name': 'DX10 FM Synth', 'processor': 'dx10_instrument'}
+        ]
+
+        # Find which instrument is currently active (not bypassed)
+        current_instrument = None
+        for inst in instruments:
+            proc_id = get_processor_id(inst['processor'])
+            if proc_id is not None:
+                bypassed = controller.audio_graph.get_processor_bypass_state(proc_id)
+                if not bypassed:
+                    current_instrument = inst['processor']
+                    break
+
+        return jsonify({
+            'success': True,
+            'current': current_instrument or 'piano_instrument',
+            'instruments': instruments
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/midi/instruments/switch', methods=['POST'])
+def switch_instrument():
+    """Switch active MIDI instrument by bypassing all except selected"""
+    try:
+        data = request.json
+        selected = data.get('processor')
+
+        if not selected:
+            return jsonify({'success': False, 'error': 'No processor specified'}), 400
+
+        instruments = ['piano_instrument', 'epiano_instrument', 'jx10_instrument', 'dx10_instrument']
+
+        if selected not in instruments:
+            return jsonify({'success': False, 'error': 'Invalid instrument'}), 400
+
+        # Bypass all instruments except the selected one
+        for inst in instruments:
+            proc_id = get_processor_id(inst)
+            if proc_id is not None:
+                should_bypass = (inst != selected)
+                controller.audio_graph.set_processor_bypass_state(proc_id, should_bypass)
+
+        return jsonify({
+            'success': True,
+            'active_instrument': selected
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @app.route('/api/midi/programs')
 def get_programs():
-    """Get available programs (sounds) for the current instrument"""
+    """Get available programs (sounds) for the current active instrument"""
     try:
-        proc_id = get_processor_id('keyboard_instrument')
+        # Find the currently active instrument
+        instruments = ['piano_instrument', 'epiano_instrument', 'jx10_instrument', 'dx10_instrument']
+        active_processor = None
+
+        for inst in instruments:
+            proc_id = get_processor_id(inst)
+            if proc_id is not None:
+                bypassed = controller.audio_graph.get_processor_bypass_state(proc_id)
+                if not bypassed:
+                    active_processor = inst
+                    break
+
+        if not active_processor:
+            return jsonify({'success': False, 'error': 'No active instrument found'}), 404
+
+        proc_id = get_processor_id(active_processor)
         if proc_id is None:
-            return jsonify({'success': False, 'error': 'keyboard_instrument not found'}), 404
+            return jsonify({'success': False, 'error': f'{active_processor} not found'}), 404
 
         # Get all available programs
         programs = controller.programs.get_processor_programs(proc_id)
@@ -453,6 +526,7 @@ def get_programs():
 
         return jsonify({
             'success': True,
+            'current_instrument': active_processor,
             'current_program': current_program_id,
             'programs': program_list
         })
@@ -461,7 +535,7 @@ def get_programs():
 
 @app.route('/api/midi/programs/switch', methods=['POST'])
 def switch_program():
-    """Switch to a different program (sound) for the MIDI instrument"""
+    """Switch to a different program (sound) for the current active instrument"""
     try:
         data = request.json
         program_id = data.get('program_id')
@@ -469,9 +543,24 @@ def switch_program():
         if program_id is None:
             return jsonify({'success': False, 'error': 'No program_id specified'}), 400
 
-        proc_id = get_processor_id('keyboard_instrument')
+        # Find the currently active instrument
+        instruments = ['piano_instrument', 'epiano_instrument', 'jx10_instrument', 'dx10_instrument']
+        active_processor = None
+
+        for inst in instruments:
+            proc_id = get_processor_id(inst)
+            if proc_id is not None:
+                bypassed = controller.audio_graph.get_processor_bypass_state(proc_id)
+                if not bypassed:
+                    active_processor = inst
+                    break
+
+        if not active_processor:
+            return jsonify({'success': False, 'error': 'No active instrument found'}), 404
+
+        proc_id = get_processor_id(active_processor)
         if proc_id is None:
-            return jsonify({'success': False, 'error': 'keyboard_instrument not found'}), 404
+            return jsonify({'success': False, 'error': f'{active_processor} not found'}), 404
 
         # Set the program
         controller.programs.set_processor_program(proc_id, program_id)
@@ -486,6 +575,7 @@ def switch_program():
 
         return jsonify({
             'success': True,
+            'instrument': active_processor,
             'program_id': program_id,
             'program_name': program_name
         })
