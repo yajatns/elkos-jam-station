@@ -4,241 +4,76 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ElkOS Jam Station Control</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            color: #eee;
-            padding: 20px;
-            min-height: 100vh;
-        }
-
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-        h1 {
-            text-align: center;
-            margin-bottom: 30px;
-            color: #00d4ff;
-            text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 20px;
-            margin-bottom: 20px;
-        }
-
-        .grid-span-1 {
-            grid-column: span 1;
-        }
-
-        .grid-span-2 {
-            grid-column: span 2;
-        }
-
-        @media (max-width: 1200px) {
-            .grid {
-                grid-template-columns: repeat(3, 1fr);
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'elk-cyan': '#00d4ff',
+                        'elk-green': '#06ffa5',
+                        'elk-pink': '#ff006e',
+                        'elk-dark-1': '#1a1a2e',
+                        'elk-dark-2': '#16213e',
+                    },
+                    fontFamily: {
+                        'sans': ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
             }
         }
-
-        @media (max-width: 768px) {
-            .grid {
-                grid-template-columns: 1fr;
-            }
-            .grid-span-1, .grid-span-2 {
-                grid-column: span 1;
-            }
-        }
-
-        .panel {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 10px;
-            padding: 20px;
-            backdrop-filter: blur(10px);
-        }
-
-        .panel h2 {
-            color: #00d4ff;
-            margin-bottom: 15px;
-            font-size: 1.3em;
-            border-bottom: 2px solid rgba(0, 212, 255, 0.3);
-            padding-bottom: 10px;
-            cursor: pointer;
-            user-select: none;
-        }
-
-        .panel h2:hover {
-            color: #06ffa5;
-        }
-
-        .panel h2::after {
-            content: ' ▼';
-            float: right;
-            font-size: 0.8em;
-            transition: transform 0.3s;
-        }
-
-        .panel h2.collapsed::after {
-            transform: rotate(-90deg);
-        }
-
-        .panel-content {
-            transition: max-height 0.3s ease-out, opacity 0.3s;
-            overflow: hidden;
-        }
-
-        .panel-content.collapsed {
-            max-height: 0 !important;
-            opacity: 0;
-        }
-
-        .full-width {
-            grid-column: 1 / -1;
-        }
-
-        /* Buttons */
-        button {
-            background: linear-gradient(135deg, #00d4ff 0%, #0096c7 100%);
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: bold;
-            transition: all 0.3s;
-            margin: 5px;
-        }
-
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(0, 212, 255, 0.4);
-        }
-
-        button:active {
-            transform: translateY(0);
-        }
-
-        button.danger {
-            background: linear-gradient(135deg, #ff006e 0%, #c70049 100%);
-        }
-
-        button.success {
-            background: linear-gradient(135deg, #06ffa5 0%, #00c774 100%);
-        }
-
-        button.secondary {
-            background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
-        }
-
-        /* Select dropdown */
-        select {
-            width: 100%;
-            padding: 10px;
-            border-radius: 5px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            background: rgba(255, 255, 255, 0.1);
-            color: white;
-            font-size: 14px;
-            margin-bottom: 10px;
-        }
-
-        /* Sliders */
-        .slider-container {
-            margin: 15px 0;
-        }
-
-        .slider-label {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 5px;
-            font-size: 13px;
-        }
-
+    </script>
+    <style type="text/tailwindcss">
+        /* Custom styles for range sliders - Tailwind doesn't style these well */
         input[type="range"] {
-            width: 100%;
-            height: 6px;
-            border-radius: 3px;
-            background: rgba(255, 255, 255, 0.2);
-            outline: none;
+            @apply w-full h-2 rounded-lg bg-white/20 outline-none;
             -webkit-appearance: none;
         }
-
         input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
-            appearance: none;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #00d4ff;
-            cursor: pointer;
+            @apply w-5 h-5 rounded-full bg-elk-cyan cursor-pointer;
             box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
         }
-
         input[type="range"]::-moz-range-thumb {
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #00d4ff;
-            cursor: pointer;
+            @apply w-5 h-5 rounded-full bg-elk-cyan cursor-pointer border-0;
             box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
         }
 
-        /* Effect Cards */
-        .effect-card {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 8px;
-            padding: 10px;
-            margin-bottom: 8px;
+        /* Master volume slider - larger */
+        #master-volume-slider {
+            @apply h-3;
+        }
+        #master-volume-slider::-webkit-slider-thumb {
+            @apply w-6 h-6;
+        }
+        #master-volume-slider::-moz-range-thumb {
+            @apply w-6 h-6;
         }
 
-        .effect-card.minimized .effect-params {
-            display: none;
+        /* Pulse animation for recording status */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        .animate-pulse-slow {
+            animation: pulse 1s infinite;
         }
 
-        .effect-card.active {
-            border-color: #00d4ff;
-            background: rgba(0, 212, 255, 0.1);
-        }
-
-        .effect-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-
-        .effect-name {
-            font-weight: bold;
-            color: #00d4ff;
-        }
-
+        /* Toggle switch */
         .toggle-switch {
             position: relative;
             display: inline-block;
             width: 50px;
             height: 24px;
         }
-
         .toggle-switch input {
             opacity: 0;
             width: 0;
             height: 0;
         }
-
         .toggle-slider {
             position: absolute;
             cursor: pointer;
@@ -250,7 +85,6 @@
             transition: .4s;
             border-radius: 24px;
         }
-
         .toggle-slider:before {
             position: absolute;
             content: "";
@@ -262,200 +96,269 @@
             transition: .4s;
             border-radius: 50%;
         }
-
         input:checked + .toggle-slider {
             background-color: #00d4ff;
         }
-
         input:checked + .toggle-slider:before {
             transform: translateX(26px);
         }
 
-        /* Status indicators */
-        .status {
-            display: inline-block;
-            padding: 5px 10px;
-            border-radius: 5px;
-            font-size: 12px;
-            font-weight: bold;
+        /* Effect cards */
+        .effect-card {
+            @apply bg-white/5 border border-white/10 rounded-lg p-3 mb-2;
         }
-
-        .status.playing {
-            background: #06ffa5;
-            color: #000;
+        .effect-card.minimized .effect-params {
+            display: none;
         }
-
-        .status.stopped {
-            background: #6c757d;
-            color: #fff;
+        .effect-card.active {
+            @apply border-elk-cyan bg-elk-cyan/10;
         }
-
-        .status.recording {
-            background: #ff006e;
-            color: #fff;
-            animation: pulse 1s infinite;
+        .effect-header {
+            @apply flex justify-between items-center mb-2;
         }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.6; }
-        }
-
-        /* Control groups */
-        .control-group {
-            margin: 15px 0;
-        }
-
-        .button-group {
-            display: flex;
-            gap: 10px;
-            margin: 10px 0;
-        }
-
-        .button-group button {
-            flex: 1;
-            margin: 0;
-        }
-
-        /* Loading spinner */
-        .loading {
-            text-align: center;
-            padding: 20px;
-            color: #888;
-        }
-
-        /* Master volume special styling */
-        #master-volume-slider {
-            height: 10px;
-        }
-
-        #master-volume-slider::-webkit-slider-thumb {
-            width: 24px;
-            height: 24px;
-        }
-
-        #master-volume-slider::-moz-range-thumb {
-            width: 24px;
-            height: 24px;
+        .effect-name {
+            @apply font-bold text-elk-cyan;
         }
     </style>
 </head>
-<body>
-    <div class="container">
-        <h1>ElkOS Jam Station Control</h1>
+<body class="bg-gradient-to-br from-elk-dark-1 to-elk-dark-2 text-gray-100 min-h-screen p-4 sm:p-6 lg:p-8 font-sans">
+    <div class="max-w-7xl mx-auto">
+        <h1 class="text-3xl sm:text-4xl font-bold text-center mb-6 sm:mb-8 text-elk-cyan drop-shadow-[0_0_10px_rgba(0,212,255,0.5)]">
+            ElkOS Jam Station Control
+        </h1>
 
-        <div class="grid">
-            <!-- Playback Control -->
-            <div class="panel grid-span-2">
-                <h2 onclick="togglePanel(this)">Backing Track</h2>
-                <div class="panel-content">
-                <div class="control-group">
-                    <select id="file-select">
-                        <option>Loading...</option>
-                    </select>
-                    <button onclick="loadFile()" class="secondary">Load File</button>
-                </div>
-                <div class="control-group">
-                    <div class="slider-container">
-                        <div class="slider-label">
-                            <span>Volume</span>
-                            <span id="playback-volume-value">100%</span>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-6">
+            <!-- Backing Track Panel -->
+            <div class="bg-white/5 border border-white/10 rounded-xl p-4 sm:p-6 backdrop-blur-lg hover:border-elk-cyan/30 transition-all duration-300">
+                <h2 class="text-elk-cyan text-lg sm:text-xl font-semibold mb-4 pb-3 border-b-2 border-elk-cyan/30 cursor-pointer select-none hover:text-elk-green transition-colors flex items-center justify-between"
+                    onclick="togglePanel(this)">
+                    <span>Backing Track</span>
+                    <span class="text-sm transform transition-transform duration-300">▼</span>
+                </h2>
+                <div class="panel-content space-y-4 transition-all duration-300 ease-out">
+                    <!-- File selector -->
+                    <div class="space-y-2">
+                        <select id="file-select"
+                                class="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:border-elk-cyan transition-colors">
+                            <option>Loading...</option>
+                        </select>
+                        <button onclick="loadFile()"
+                                class="w-full px-4 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white font-semibold text-sm hover:shadow-lg hover:shadow-gray-500/20 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
+                            Load File
+                        </button>
+                    </div>
+
+                    <!-- Volume slider -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-xs sm:text-sm">
+                            <span class="text-gray-300">Volume</span>
+                            <span id="playback-volume-value" class="text-elk-cyan font-semibold">100%</span>
                         </div>
                         <input type="range" id="playback-volume" min="0" max="1" step="0.01" value="1">
                     </div>
-                </div>
-                <div class="button-group">
-                    <button onclick="playbackPlay()" class="success">Play</button>
-                    <button onclick="playbackStop()" class="danger">Stop</button>
-                </div>
-                <div class="control-group">
-                    Status: <span id="playback-status" class="status stopped">Stopped</span>
-                </div>
+
+                    <!-- Playback controls -->
+                    <div class="flex gap-2">
+                        <button onclick="playbackPlay()"
+                                class="flex-1 px-4 py-2 rounded-lg bg-gradient-to-r from-elk-green to-green-600 text-gray-900 font-bold text-sm hover:shadow-lg hover:shadow-elk-green/20 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
+                            Play
+                        </button>
+                        <button onclick="playbackStop()"
+                                class="flex-1 px-4 py-2 rounded-lg bg-gradient-to-r from-elk-pink to-pink-700 text-white font-bold text-sm hover:shadow-lg hover:shadow-elk-pink/20 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
+                            Stop
+                        </button>
+                    </div>
+
+                    <!-- Status -->
+                    <div class="text-sm">
+                        <span class="text-gray-400">Status: </span>
+                        <span id="playback-status" class="inline-block px-3 py-1 rounded-md bg-gray-600 text-white text-xs font-bold">
+                            Stopped
+                        </span>
+                    </div>
                 </div>
             </div>
 
-            <!-- Input 1 -->
-            <div class="panel grid-span-1">
-                <h2 onclick="togglePanel(this)">Guitar/Mic</h2>
-                <div class="panel-content">
-                <div id="input1-effects-mini" class="loading">Loading...</div>
-                <button onclick="showEffectsModal('input1')" class="secondary" style="width: 100%; margin-top: 10px;">Edit Effects</button>
+            <!-- Guitar/Mic Panel (Input1) -->
+            <div class="bg-white/5 border border-white/10 rounded-xl p-4 sm:p-6 backdrop-blur-lg hover:border-elk-cyan/30 transition-all duration-300">
+                <h2 class="text-elk-cyan text-lg sm:text-xl font-semibold mb-4 pb-3 border-b-2 border-elk-cyan/30 cursor-pointer select-none hover:text-elk-green transition-colors flex items-center justify-between"
+                    onclick="togglePanel(this)">
+                    <span>Guitar/Mic</span>
+                    <span class="text-sm transform transition-transform duration-300">▼</span>
+                </h2>
+                <div class="panel-content space-y-4 transition-all duration-300 ease-out">
+                    <!-- Volume slider -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-xs sm:text-sm">
+                            <span class="text-gray-300">Volume</span>
+                            <span id="input1-volume-value" class="text-elk-cyan font-semibold">0 dB</span>
+                        </div>
+                        <input type="range" id="input1-volume" min="-40" max="12" step="0.5" value="0">
+                    </div>
+
+                    <!-- Effects mini view -->
+                    <div id="input1-effects-mini" class="text-sm text-gray-400 text-center py-4">Loading...</div>
+
+                    <!-- Edit effects button -->
+                    <button onclick="showEffectsModal('input1')"
+                            class="w-full px-4 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white font-semibold text-sm hover:shadow-lg hover:shadow-gray-500/20 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
+                        Edit Effects
+                    </button>
                 </div>
             </div>
 
-            <!-- Input 2 -->
-            <div class="panel grid-span-1">
-                <h2 onclick="togglePanel(this)">Tablet/Keys</h2>
-                <div class="panel-content">
-                <div id="input2-effects-mini" class="loading">Loading...</div>
-                <button onclick="showEffectsModal('input2')" class="secondary" style="width: 100%; margin-top: 10px;">Edit Effects</button>
+            <!-- Tablet/Keys Panel (Input2) -->
+            <div class="bg-white/5 border border-white/10 rounded-xl p-4 sm:p-6 backdrop-blur-lg hover:border-elk-cyan/30 transition-all duration-300">
+                <h2 class="text-elk-cyan text-lg sm:text-xl font-semibold mb-4 pb-3 border-b-2 border-elk-cyan/30 cursor-pointer select-none hover:text-elk-green transition-colors flex items-center justify-between"
+                    onclick="togglePanel(this)">
+                    <span>Tablet/Keys</span>
+                    <span class="text-sm transform transition-transform duration-300">▼</span>
+                </h2>
+                <div class="panel-content space-y-4 transition-all duration-300 ease-out">
+                    <!-- Volume slider -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-xs sm:text-sm">
+                            <span class="text-gray-300">Volume</span>
+                            <span id="input2-volume-value" class="text-elk-cyan font-semibold">0 dB</span>
+                        </div>
+                        <input type="range" id="input2-volume" min="-40" max="12" step="0.5" value="0">
+                    </div>
+
+                    <!-- Effects mini view -->
+                    <div id="input2-effects-mini" class="text-sm text-gray-400 text-center py-4">Loading...</div>
+
+                    <!-- Edit effects button -->
+                    <button onclick="showEffectsModal('input2')"
+                            class="w-full px-4 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white font-semibold text-sm hover:shadow-lg hover:shadow-gray-500/20 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
+                        Edit Effects
+                    </button>
                 </div>
             </div>
 
-            <!-- MIDI Control -->
-            <div class="panel grid-span-1">
-                <h2 onclick="togglePanel(this)">MIDI Keyboard</h2>
-                <div class="panel-content">
-                <div class="control-group">
-                    Status: <span id="midi-status" class="status stopped">Checking...</span>
-                </div>
-                <div class="control-group">
-                    <label style="font-size: 12px; color: #888; margin-bottom: 5px; display: block;">Instrument:</label>
-                    <select id="instrument-select" onchange="switchInstrument()">
-                        <option>Loading...</option>
-                    </select>
-                </div>
-                <div class="control-group">
-                    <label style="font-size: 12px; color: #888; margin-bottom: 5px; display: block;">Sound:</label>
-                    <select id="program-select" onchange="switchProgram()">
-                        <option>Loading...</option>
-                    </select>
-                </div>
-                <button onclick="reconnectMidi()" class="secondary" style="width: 100%;">Reconnect</button>
+            <!-- MIDI Keyboard Panel -->
+            <div class="bg-white/5 border border-white/10 rounded-xl p-4 sm:p-6 backdrop-blur-lg hover:border-elk-cyan/30 transition-all duration-300">
+                <h2 class="text-elk-cyan text-lg sm:text-xl font-semibold mb-4 pb-3 border-b-2 border-elk-cyan/30 cursor-pointer select-none hover:text-elk-green transition-colors flex items-center justify-between"
+                    onclick="togglePanel(this)">
+                    <span>MIDI Keyboard</span>
+                    <span class="text-sm transform transition-transform duration-300">▼</span>
+                </h2>
+                <div class="panel-content space-y-4 transition-all duration-300 ease-out">
+                    <!-- Volume slider -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-xs sm:text-sm">
+                            <span class="text-gray-300">Volume</span>
+                            <span id="midi-volume-value" class="text-elk-cyan font-semibold">0 dB</span>
+                        </div>
+                        <input type="range" id="midi-volume" min="-40" max="12" step="0.5" value="0">
+                    </div>
+
+                    <!-- Status -->
+                    <div class="text-sm">
+                        <span class="text-gray-400">Status: </span>
+                        <span id="midi-status" class="inline-block px-3 py-1 rounded-md bg-gray-600 text-white text-xs font-bold">
+                            Checking...
+                        </span>
+                    </div>
+
+                    <!-- Instrument selector -->
+                    <div class="space-y-2">
+                        <label class="block text-xs text-gray-400">Instrument:</label>
+                        <select id="instrument-select"
+                                onchange="switchInstrument()"
+                                class="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:border-elk-cyan transition-colors">
+                            <option>Loading...</option>
+                        </select>
+                    </div>
+
+                    <!-- Program selector -->
+                    <div class="space-y-2">
+                        <label class="block text-xs text-gray-400">Sound:</label>
+                        <select id="program-select"
+                                onchange="switchProgram()"
+                                class="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:border-elk-cyan transition-colors">
+                            <option>Loading...</option>
+                        </select>
+                    </div>
+
+                    <!-- Reconnect button -->
+                    <button onclick="reconnectMidi()"
+                            class="w-full px-4 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white font-semibold text-sm hover:shadow-lg hover:shadow-gray-500/20 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
+                        Reconnect
+                    </button>
                 </div>
             </div>
 
-            <!-- Recording Control -->
-            <div class="panel grid-span-1">
-                <h2 onclick="togglePanel(this)">Recording</h2>
-                <div class="panel-content">
-                <div class="button-group">
-                    <button onclick="startRecording()" class="danger">Start</button>
-                    <button onclick="stopRecording()" class="secondary">Stop</button>
-                </div>
-                <div class="control-group">
-                    <span id="recording-status" class="status stopped">Ready</span>
-                </div>
-                <div id="recording-info" style="font-size: 11px; color: #888; margin-top: 10px;">
-                    No recording
-                </div>
-                <button onclick="downloadRecording()" class="success" style="width: 100%; margin-top: 10px;" id="download-recording-btn">Download Last Recording</button>
+            <!-- Recording Panel -->
+            <div class="bg-white/5 border border-white/10 rounded-xl p-4 sm:p-6 backdrop-blur-lg hover:border-elk-cyan/30 transition-all duration-300">
+                <h2 class="text-elk-cyan text-lg sm:text-xl font-semibold mb-4 pb-3 border-b-2 border-elk-cyan/30 cursor-pointer select-none hover:text-elk-green transition-colors flex items-center justify-between"
+                    onclick="togglePanel(this)">
+                    <span>Recording</span>
+                    <span class="text-sm transform transition-transform duration-300">▼</span>
+                </h2>
+                <div class="panel-content space-y-4 transition-all duration-300 ease-out">
+                    <!-- Record controls -->
+                    <div class="flex gap-2">
+                        <button onclick="startRecording()"
+                                class="flex-1 px-4 py-2 rounded-lg bg-gradient-to-r from-elk-pink to-pink-700 text-white font-bold text-sm hover:shadow-lg hover:shadow-elk-pink/20 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
+                            Start
+                        </button>
+                        <button onclick="stopRecording()"
+                                class="flex-1 px-4 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white font-bold text-sm hover:shadow-lg hover:shadow-gray-500/20 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
+                            Stop
+                        </button>
+                    </div>
+
+                    <!-- Status -->
+                    <div>
+                        <span id="recording-status" class="inline-block px-3 py-1 rounded-md bg-gray-600 text-white text-xs font-bold">
+                            Ready
+                        </span>
+                    </div>
+
+                    <!-- Recording info -->
+                    <div id="recording-info" class="text-xs text-gray-400">
+                        No recording
+                    </div>
+
+                    <!-- Download button -->
+                    <button onclick="downloadRecording()"
+                            id="download-recording-btn"
+                            class="w-full px-4 py-2 rounded-lg bg-gradient-to-r from-elk-green to-green-600 text-gray-900 font-bold text-sm hover:shadow-lg hover:shadow-elk-green/20 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
+                        Download Last Recording
+                    </button>
                 </div>
             </div>
 
-            <!-- Master Volume -->
-            <div class="panel grid-span-1">
-                <h2 onclick="togglePanel(this)">Master</h2>
-                <div class="panel-content">
-                <div class="slider-container">
-                    <div class="slider-label">
-                        <span>Master Output Level</span>
-                        <span id="master-volume-value">100%</span>
+            <!-- Master Volume Panel -->
+            <div class="bg-white/5 border border-white/10 rounded-xl p-4 sm:p-6 backdrop-blur-lg hover:border-elk-cyan/30 transition-all duration-300">
+                <h2 class="text-elk-cyan text-lg sm:text-xl font-semibold mb-4 pb-3 border-b-2 border-elk-cyan/30 cursor-pointer select-none hover:text-elk-green transition-colors flex items-center justify-between"
+                    onclick="togglePanel(this)">
+                    <span>Master</span>
+                    <span class="text-sm transform transition-transform duration-300">▼</span>
+                </h2>
+                <div class="panel-content space-y-2 transition-all duration-300 ease-out">
+                    <div class="flex justify-between items-center text-xs sm:text-sm">
+                        <span class="text-gray-300">Master Output Level</span>
+                        <span id="master-volume-value" class="text-elk-cyan font-semibold">100%</span>
                     </div>
                     <input type="range" id="master-volume-slider" min="0" max="2" step="0.01" value="1">
-                </div>
                 </div>
             </div>
         </div>
 
         <!-- Hidden full effects panels (shown in modal) -->
-        <div id="effects-modal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 1000; overflow-y: auto; padding: 20px;">
-            <div style="max-width: 1200px; margin: 0 auto;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                    <h1 id="modal-title" style="color: #00d4ff;">Effects</h1>
-                    <button onclick="hideEffectsModal()" style="font-size: 24px; padding: 5px 15px;">✕</button>
+        <div id="effects-modal" class="hidden fixed inset-0 bg-black/80 z-50 overflow-y-auto p-4 sm:p-6">
+            <div class="max-w-6xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h1 id="modal-title" class="text-2xl sm:text-3xl font-bold text-elk-cyan">
+                        Effects
+                    </h1>
+                    <button onclick="hideEffectsModal()"
+                            class="text-3xl px-4 py-1 hover:text-elk-pink transition-colors">
+                        ✕
+                    </button>
                 </div>
-                <div class="panel full-width">
+                <div class="bg-white/5 border border-white/10 rounded-xl p-4 sm:p-6 backdrop-blur-lg">
                     <div id="modal-effects-content"></div>
                 </div>
             </div>

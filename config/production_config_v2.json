@@ -152,6 +152,11 @@
                     "path": "mda-vst2/mdaPiano.so",
                     "name": "piano_instrument",
                     "type": "vst2x"
+                },
+                {
+                    "uid": "sushi.testing.gain",
+                    "name": "midi_piano_gain",
+                    "type": "internal"
                 }
             ]
         },
@@ -170,6 +175,11 @@
                     "path": "mda-vst2/mdaEPiano.so",
                     "name": "epiano_instrument",
                     "type": "vst2x"
+                },
+                {
+                    "uid": "sushi.testing.gain",
+                    "name": "midi_epiano_gain",
+                    "type": "internal"
                 }
             ]
         },
@@ -188,6 +198,11 @@
                     "path": "mda-vst2/mdaJX10.so",
                     "name": "jx10_instrument",
                     "type": "vst2x"
+                },
+                {
+                    "uid": "sushi.testing.gain",
+                    "name": "midi_jx10_gain",
+                    "type": "internal"
                 }
             ]
         },
@@ -206,6 +221,11 @@
                     "path": "mda-vst2/mdaDX10.so",
                     "name": "dx10_instrument",
                     "type": "vst2x"
+                },
+                {
+                    "uid": "sushi.testing.gain",
+                    "name": "midi_dx10_gain",
+                    "type": "internal"
                 }
             ]
         },
@@ -322,7 +342,7 @@
             "processor": "input1_gain",
             "bypassed": false,
             "parameters": {
-                "gain": 1.0
+                "gain": 0.0
             }
         },
         {
@@ -359,7 +379,7 @@
             "processor": "input2_gain",
             "bypassed": false,
             "parameters": {
-                "gain": 1.0
+                "gain": 0.0
             }
         },
         {
@@ -367,16 +387,44 @@
             "bypassed": false
         },
         {
+            "processor": "midi_piano_gain",
+            "bypassed": false,
+            "parameters": {
+                "gain": 0.0
+            }
+        },
+        {
             "processor": "epiano_instrument",
             "bypassed": true
+        },
+        {
+            "processor": "midi_epiano_gain",
+            "bypassed": false,
+            "parameters": {
+                "gain": 0.0
+            }
         },
         {
             "processor": "jx10_instrument",
             "bypassed": true
         },
         {
+            "processor": "midi_jx10_gain",
+            "bypassed": false,
+            "parameters": {
+                "gain": 0.0
+            }
+        },
+        {
             "processor": "dx10_instrument",
             "bypassed": true
+        },
+        {
+            "processor": "midi_dx10_gain",
+            "bypassed": false,
+            "parameters": {
+                "gain": 0.0
+            }
         },
         {
             "processor": "backing_streamer",

@@ -14,6 +14,11 @@ document.addEventListener('DOMContentLoaded', () => {
     initEffects();
     initMidi();
 
+    // Load initial volume values
+    loadInput1Volume();
+    loadInput2Volume();
+    loadMidiVolume();
+
     // Set up event listeners
     document.getElementById('playback-volume').addEventListener('input', (e) => {
         const value = parseFloat(e.target.value);
@@ -25,6 +30,27 @@ document.addEventListener('DOMContentLoaded', () => {
         const value = parseFloat(e.target.value);
         document.getElementById('master-volume-value').textContent = Math.round(value * 100) + '%';
         setMasterVolume(value);
+    });
+
+    // Input1 volume control (dB)
+    document.getElementById('input1-volume').addEventListener('input', (e) => {
+        const value = parseFloat(e.target.value);
+        document.getElementById('input1-volume-value').textContent = value.toFixed(1) + ' dB';
+        setInput1Volume(value);
+    });
+
+    // Input2 volume control (dB)
+    document.getElementById('input2-volume').addEventListener('input', (e) => {
+        const value = parseFloat(e.target.value);
+        document.getElementById('input2-volume-value').textContent = value.toFixed(1) + ' dB';
+        setInput2Volume(value);
+    });
+
+    // MIDI volume control (dB)
+    document.getElementById('midi-volume').addEventListener('input', (e) => {
+        const value = parseFloat(e.target.value);
+        document.getElementById('midi-volume-value').textContent = value.toFixed(1) + ' dB';
+        setMidiVolume(value);
     });
 
     // Prevent file select from being reset while user is interacting
@@ -210,6 +236,88 @@ async function setPlaybackVolume(volume) {
 }
 
 // ============================================================================
+// INPUT VOLUME FUNCTIONS
+// ============================================================================
+
+async function setInput1Volume(volume) {
+    try {
+        await fetch(`${API_BASE}/api/input1/volume`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({volume})
+        });
+    } catch (error) {
+        console.error('Error setting input1 volume:', error);
+    }
+}
+
+async function loadInput1Volume() {
+    try {
+        const response = await fetch(`${API_BASE}/api/input1/volume`);
+        const data = await response.json();
+        if (data.success) {
+            const volume = data.volume;
+            document.getElementById('input1-volume').value = volume;
+            document.getElementById('input1-volume-value').textContent = volume.toFixed(1) + ' dB';
+        }
+    } catch (error) {
+        console.error('Error loading input1 volume:', error);
+    }
+}
+
+async function setInput2Volume(volume) {
+    try {
+        await fetch(`${API_BASE}/api/input2/volume`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({volume})
+        });
+    } catch (error) {
+        console.error('Error setting input2 volume:', error);
+    }
+}
+
+async function loadInput2Volume() {
+    try {
+        const response = await fetch(`${API_BASE}/api/input2/volume`);
+        const data = await response.json();
+        if (data.success) {
+            const volume = data.volume;
+            document.getElementById('input2-volume').value = volume;
+            document.getElementById('input2-volume-value').textContent = volume.toFixed(1) + ' dB';
+        }
+    } catch (error) {
+        console.error('Error loading input2 volume:', error);
+    }
+}
+
+async function setMidiVolume(volume) {
+    try {
+        await fetch(`${API_BASE}/api/midi/volume`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({volume})
+        });
+    } catch (error) {
+        console.error('Error setting MIDI volume:', error);
+    }
+}
+
+async function loadMidiVolume() {
+    try {
+        const response = await fetch(`${API_BASE}/api/midi/volume`);
+        const data = await response.json();
+        if (data.success) {
+            const volume = data.volume;
+            document.getElementById('midi-volume').value = volume;
+            document.getElementById('midi-volume-value').textContent = volume.toFixed(1) + ' dB';
+        }
+    } catch (error) {
+        console.error('Error loading MIDI volume:', error);
+    }
+}
+
+// ============================================================================
 // EFFECTS FUNCTIONS
 // ============================================================================
 
@@ -221,8 +329,19 @@ async function initEffects() {
 // Toggle panel expand/collapse
 function togglePanel(header) {
     const content = header.nextElementSibling;
-    header.classList.toggle('collapsed');
-    content.classList.toggle('collapsed');
+    const arrow = header.querySelector('span:last-child');
+
+    if (content.style.maxHeight && content.style.maxHeight !== '0px') {
+        // Collapse
+        content.style.maxHeight = '0px';
+        content.style.opacity = '0';
+        arrow.style.transform = 'rotate(-90deg)';
+    } else {
+        // Expand
+        content.style.maxHeight = content.scrollHeight + 'px';
+        content.style.opacity = '1';
+        arrow.style.transform = 'rotate(0deg)';
+    }
 }
 
 // Show effects modal
@@ -232,7 +351,7 @@ function showEffectsModal(track) {
     const content = document.getElementById('modal-effects-content');
 
     title.textContent = track === 'input1' ? 'Guitar/Mic - Effects Chain' : 'Tablet/Keys - Effects Chain';
-    modal.style.display = 'block';
+    modal.classList.remove('hidden');
 
     // Load full effects into modal
     loadEffectsFull(track, content);
@@ -241,7 +360,7 @@ function showEffectsModal(track) {
 // Hide effects modal
 function hideEffectsModal() {
     const modal = document.getElementById('effects-modal');
-    modal.style.display = 'none';
+    modal.classList.add('hidden');
 }
 
 // Close modal on Escape key

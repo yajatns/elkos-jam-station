@@ -229,6 +229,124 @@ def set_playback_volume():
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/api/input1/volume', methods=['GET'])
+def get_input1_volume():
+    """Get input1 gain volume"""
+    try:
+        proc_id = get_processor_id('input1_gain')
+        if proc_id is None:
+            return jsonify({'success': False, 'error': 'input1_gain not found'}), 404
+
+        gain_param_id = get_parameter_id(proc_id, 'gain')
+        if gain_param_id is None:
+            return jsonify({'success': False, 'error': 'gain parameter not found'}), 404
+
+        volume = controller.parameters.get_parameter_value(proc_id, gain_param_id)
+        return jsonify({'success': True, 'volume': volume})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/input1/volume', methods=['POST'])
+def set_input1_volume():
+    """Set input1 gain volume"""
+    try:
+        data = request.json
+        volume = float(data.get('volume', 1.0))
+
+        proc_id = get_processor_id('input1_gain')
+        if proc_id is None:
+            return jsonify({'success': False, 'error': 'input1_gain not found'}), 404
+
+        gain_param_id = get_parameter_id(proc_id, 'gain')
+        if gain_param_id is None:
+            return jsonify({'success': False, 'error': 'gain parameter not found'}), 404
+
+        controller.parameters.set_parameter_value(proc_id, gain_param_id, volume)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/input2/volume', methods=['GET'])
+def get_input2_volume():
+    """Get input2 gain volume"""
+    try:
+        proc_id = get_processor_id('input2_gain')
+        if proc_id is None:
+            return jsonify({'success': False, 'error': 'input2_gain not found'}), 404
+
+        gain_param_id = get_parameter_id(proc_id, 'gain')
+        if gain_param_id is None:
+            return jsonify({'success': False, 'error': 'gain parameter not found'}), 404
+
+        volume = controller.parameters.get_parameter_value(proc_id, gain_param_id)
+        return jsonify({'success': True, 'volume': volume})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/input2/volume', methods=['POST'])
+def set_input2_volume():
+    """Set input2 gain volume"""
+    try:
+        data = request.json
+        volume = float(data.get('volume', 1.0))
+
+        proc_id = get_processor_id('input2_gain')
+        if proc_id is None:
+            return jsonify({'success': False, 'error': 'input2_gain not found'}), 404
+
+        gain_param_id = get_parameter_id(proc_id, 'gain')
+        if gain_param_id is None:
+            return jsonify({'success': False, 'error': 'gain parameter not found'}), 404
+
+        controller.parameters.set_parameter_value(proc_id, gain_param_id, volume)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/midi/volume', methods=['GET'])
+def get_midi_volume():
+    """Get MIDI master volume (from first available MIDI gain processor)"""
+    try:
+        # Try to get volume from piano gain as reference
+        proc_id = get_processor_id('midi_piano_gain')
+        if proc_id is None:
+            return jsonify({'success': False, 'error': 'midi_piano_gain not found'}), 404
+
+        gain_param_id = get_parameter_id(proc_id, 'gain')
+        if gain_param_id is None:
+            return jsonify({'success': False, 'error': 'gain parameter not found'}), 404
+
+        volume = controller.parameters.get_parameter_value(proc_id, gain_param_id)
+        return jsonify({'success': True, 'volume': volume})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/midi/volume', methods=['POST'])
+def set_midi_volume():
+    """Set MIDI master volume for all instruments"""
+    try:
+        data = request.json
+        volume = float(data.get('volume', 1.0))
+
+        # Set volume for all 4 MIDI instrument gains
+        midi_gains = ['midi_piano_gain', 'midi_epiano_gain', 'midi_jx10_gain', 'midi_dx10_gain']
+        success_count = 0
+
+        for gain_name in midi_gains:
+            proc_id = get_processor_id(gain_name)
+            if proc_id is not None:
+                gain_param_id = get_parameter_id(proc_id, 'gain')
+                if gain_param_id is not None:
+                    controller.parameters.set_parameter_value(proc_id, gain_param_id, volume)
+                    success_count += 1
+
+        if success_count == 0:
+            return jsonify({'success': False, 'error': 'No MIDI gain processors found'}), 404
+
+        return jsonify({'success': True, 'processors_updated': success_count})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 # ============================================================================
 # EFFECTS (INPUT 1 & 2)
 # ============================================================================

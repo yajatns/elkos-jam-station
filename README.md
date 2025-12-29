@@ -20,14 +20,16 @@ This project provides a production-ready jam station setup with:
 - **Master Output**: Final gain control
 
 ### Web Interface
-- Real-time effect parameter control
-- Toggle effects on/off with visual feedback
+- **Individual volume controls** for all audio sources (Input1, Input2, MIDI, Backing Track, Master)
+- Real-time effect parameter control with visual feedback
+- Toggle effects on/off with active state indicators
 - Backing track selection and playback control
-- MIDI keyboard reconnection
+- MIDI keyboard reconnection and instrument switching
 - Recording controls (start/stop/download)
 - One-click recording download with timestamped filenames
-- Master volume control
-- Responsive design for desktop, tablet, and mobile
+- Modern responsive UI with Tailwind CSS
+- Mobile-friendly touch controls
+- Card-based layout (3 columns desktop, 2 tablet, 1 mobile)
 
 ## System Requirements
 
