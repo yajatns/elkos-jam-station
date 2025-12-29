@@ -400,11 +400,9 @@
                     Status: <span id="midi-status" class="status stopped">Checking...</span>
                 </div>
                 <div class="control-group">
-                    <select id="instrument-select" onchange="switchInstrument()">
-                        <option value="midi_piano">Piano</option>
-                        <option value="midi_epiano">Electric Piano</option>
-                        <option value="midi_jx10">JX10 Synth</option>
-                        <option value="midi_dx10">DX10 FM Synth</option>
+                    <label style="font-size: 12px; color: #888; margin-bottom: 5px; display: block;">Piano Sound:</label>
+                    <select id="program-select" onchange="switchProgram()">
+                        <option>Loading...</option>
                     </select>
                 </div>
                 <button onclick="reconnectMidi()" class="secondary" style="width: 100%;">Reconnect</button>

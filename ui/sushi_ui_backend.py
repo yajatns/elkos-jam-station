@@ -429,60 +429,65 @@ def reconnect_midi():
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
-@app.route('/api/midi/instruments')
-def get_instruments():
-    """Get available instruments and current active one"""
+@app.route('/api/midi/programs')
+def get_programs():
+    """Get available programs (sounds) for the current instrument"""
     try:
-        instruments = [
-            {'name': 'Piano', 'processor': 'midi_piano'},
-            {'name': 'Electric Piano', 'processor': 'midi_epiano'},
-            {'name': 'JX10 Synth', 'processor': 'midi_jx10'},
-            {'name': 'DX10 FM Synth', 'processor': 'midi_dx10'}
-        ]
+        proc_id = get_processor_id('keyboard_instrument')
+        if proc_id is None:
+            return jsonify({'success': False, 'error': 'keyboard_instrument not found'}), 404
 
-        # Find which instrument is currently active (not bypassed)
-        current_instrument = None
-        for inst in instruments:
-            proc_id = get_processor_id(inst['processor'])
-            if proc_id is not None:
-                bypassed = controller.audio_graph.get_processor_bypass_state(proc_id)
-                if not bypassed:
-                    current_instrument = inst['processor']
-                    break
+        # Get all available programs
+        programs = controller.programs.get_processor_programs(proc_id)
+
+        # Get current program
+        current_program_id = controller.programs.get_processor_current_program(proc_id)
+
+        # Format program list
+        program_list = []
+        for prog in programs:
+            program_list.append({
+                'id': prog.id,
+                'name': prog.name
+            })
 
         return jsonify({
             'success': True,
-            'current': current_instrument or 'midi_piano',
-            'instruments': instruments
+            'current_program': current_program_id,
+            'programs': program_list
         })
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
-@app.route('/api/midi/instruments/switch', methods=['POST'])
-def switch_instrument():
-    """Switch active MIDI instrument by bypassing all except selected"""
+@app.route('/api/midi/programs/switch', methods=['POST'])
+def switch_program():
+    """Switch to a different program (sound) for the MIDI instrument"""
     try:
         data = request.json
-        selected = data.get('processor')
+        program_id = data.get('program_id')
 
-        if not selected:
-            return jsonify({'success': False, 'error': 'No processor specified'}), 400
+        if program_id is None:
+            return jsonify({'success': False, 'error': 'No program_id specified'}), 400
 
-        instruments = ['midi_piano', 'midi_epiano', 'midi_jx10', 'midi_dx10']
+        proc_id = get_processor_id('keyboard_instrument')
+        if proc_id is None:
+            return jsonify({'success': False, 'error': 'keyboard_instrument not found'}), 404
 
-        if selected not in instruments:
-            return jsonify({'success': False, 'error': 'Invalid instrument'}), 400
+        # Set the program
+        controller.programs.set_processor_program(proc_id, program_id)
 
-        # Bypass all instruments except the selected one
-        for inst in instruments:
-            proc_id = get_processor_id(inst)
-            if proc_id is not None:
-                should_bypass = (inst != selected)
-                controller.audio_graph.set_processor_bypass_state(proc_id, should_bypass)
+        # Get the program name for confirmation
+        programs = controller.programs.get_processor_programs(proc_id)
+        program_name = None
+        for prog in programs:
+            if prog.id == program_id:
+                program_name = prog.name
+                break
 
         return jsonify({
             'success': True,
-            'active_instrument': selected
+            'program_id': program_id,
+            'program_name': program_name
         })
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500

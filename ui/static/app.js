@@ -414,7 +414,7 @@ async function setEffectParameter(track, processor, parameter, value, unit) {
 
 async function initMidi() {
     await refreshMidiStatus();
-    await refreshInstrumentSelection();
+    await loadPrograms();
 }
 
 async function refreshMidiStatus() {
@@ -442,52 +442,57 @@ async function refreshMidiStatus() {
     }
 }
 
-async function refreshInstrumentSelection() {
+async function loadPrograms() {
     try {
-        const response = await fetch(`${API_BASE}/api/midi/instruments`);
+        const response = await fetch(`${API_BASE}/api/midi/programs`);
         const data = await response.json();
 
         if (data.success) {
-            const select = document.getElementById('instrument-select');
-            const currentInstrument = data.current;
+            const select = document.getElementById('program-select');
+            select.innerHTML = '';
 
-            // Set the dropdown to match the current instrument
-            for (let i = 0; i < select.options.length; i++) {
-                if (select.options[i].value === currentInstrument) {
-                    select.selectedIndex = i;
-                    break;
+            // Add all available programs
+            data.programs.forEach(program => {
+                const option = document.createElement('option');
+                option.value = program.id;
+                option.textContent = program.name;
+                if (program.id === data.current_program) {
+                    option.selected = true;
                 }
-            }
+                select.appendChild(option);
+            });
+
+            console.log(`Loaded ${data.programs.length} piano programs, current: ${data.current_program}`);
         }
     } catch (error) {
-        console.error('Error refreshing instrument selection:', error);
+        console.error('Error loading programs:', error);
     }
 }
 
-async function switchInstrument() {
+async function switchProgram() {
     try {
-        const select = document.getElementById('instrument-select');
-        const processor = select.value;
+        const select = document.getElementById('program-select');
+        const programId = parseInt(select.value);
 
-        console.log('Switching to instrument:', processor);
+        console.log('Switching to program:', programId);
 
-        const response = await fetch(`${API_BASE}/api/midi/instruments/switch`, {
+        const response = await fetch(`${API_BASE}/api/midi/programs/switch`, {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({processor})
+            body: JSON.stringify({program_id: programId})
         });
         const data = await response.json();
 
         if (data.success) {
-            console.log('Instrument switched successfully to:', data.active_instrument);
+            console.log('Program switched successfully to:', data.program_name);
         } else {
-            alert('Error switching instrument: ' + data.error);
-            await refreshInstrumentSelection(); // Revert dropdown
+            alert('Error switching program: ' + data.error);
+            await loadPrograms(); // Reload programs to revert dropdown
         }
     } catch (error) {
-        console.error('Error switching instrument:', error);
-        alert('Error switching instrument');
-        await refreshInstrumentSelection(); // Revert dropdown
+        console.error('Error switching program:', error);
+        alert('Error switching program');
+        await loadPrograms(); // Reload programs to revert dropdown
     }
 }
 
